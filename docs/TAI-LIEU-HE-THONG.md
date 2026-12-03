@@ -1,6 +1,6 @@
-# Tài liệu hệ thống Phòng thí nghiệm Vật lý tương tác
+# Tài liệu hệ thống Phòng học tương tác
 
-Tài liệu mô tả toàn bộ thiết bị: phần cứng, phần mềm, giao thức truyền dữ liệu, giải thuật, cách cài đặt, vận hành và bảo trì. Nội dung được lập theo mã nguồn và cấu hình thiết bị ngày 24/11/2026, cập nhật ngày 26/11/2026.
+Tài liệu mô tả toàn bộ thiết bị: phần cứng, phần mềm, giao thức truyền dữ liệu, giải thuật, cách cài đặt, vận hành và bảo trì. Nội dung được lập theo mã nguồn và cấu hình thiết bị ngày 24/11/2026, cập nhật ngày 03/12/2026 (chuyển sang ba môn Vật lý, Toán, Hóa; bỏ bài đo vận tốc bằng xe; thêm micro trả lời câu hỏi).
 
 ## Mục lục
 
@@ -23,20 +23,26 @@ Tài liệu mô tả toàn bộ thiết bị: phần cứng, phần mềm, giao 
 
 ## 1. Tổng quan
 
-Thiết bị hỗ trợ dạy Vật lý lớp 10 bằng màn hình cảm ứng. Học sinh chơi trò chơi, đo lực bằng cảm biến và đo vận tốc bằng xe robot; số liệu đo hiển thị trực tiếp trên màn hình.
+Thiết bị dạy học bằng màn hình cảm ứng cho ba môn Vật lý, Toán, Hóa. Đối tượng chính là **học sinh chậm phát triển trí tuệ**, nên mọi bài theo cùng nguyên tắc:
 
-| Bài | Tên trên màn hình | Nội dung Vật lý | Nguồn dữ liệu |
-|---|---|---|---|
-| 1 | Khu vườn trên mây | Quãng đường, độ dịch chuyển, tốc độ và vận tốc trung bình | Trò chơi trên màn hình |
-| 2 | Lực ma sát | Lực ma sát nghỉ, điều kiện để vật chuyển động | Cảm biến lực FSR402 qua USB, hoặc thanh trượt |
-| 3 | Vận tốc | Vận tốc tại từng thời điểm, đồ thị v(t) | Xe robot ESP32 qua Wi-Fi, hoặc mô phỏng |
-| 4 | Bài học mới | Chỗ trống cho mô-đun sau | – |
+- Câu chữ ngắn, từ dễ hiểu; mỗi màn hình chỉ một việc cần làm.
+- **Luôn có loa đọc**: lời giới thiệu, từng bước hướng dẫn, mỗi thao tác (gieo xúc xắc, chọn hướng, kéo đúng, kéo sai) đều có giọng đọc. Nút 🔊 để nghe lại.
+- Thao tác chính là **chạm** và **kéo thả**; sai thì được nhắc và làm lại, không bị phạt.
+
+| Môn | Bài | Tên trên màn hình | Nội dung | Nguồn dữ liệu |
+|---|---|---|---|---|
+| Vật lý | Game 1 | Khu vườn trên mây | Quãng đường, độ dịch chuyển, vận tốc | Trò chơi trên màn hình; trả lời bằng chạm hoặc micro |
+| Vật lý | Game 2 | Lực và gia tốc | Định luật II Newton a = F / m | Cảm biến lực FSR402 qua USB, hoặc thanh trượt “Thử” |
+| Toán | | Tập hợp | Xếp đồ vật vào tập hợp hoa, quả, con vật, đồ vật | Kéo thả trên màn hình |
+| Hóa | | Cấu tạo nguyên tử | Proton, neutron trong hạt nhân; electron ở lớp vỏ | Kéo thả trên màn hình |
 
 Thành phần chính:
 
-- **Raspberry Pi 3B** chạy ứng dụng Electron, nối màn hình cảm ứng 7 inch và loa.
+- **Raspberry Pi 3B** chạy ứng dụng Electron, nối màn hình cảm ứng 7 inch, loa và micro USB.
 - **ESP32 (1)** đọc cảm biến lực FSR402, gửi lực cho Pi qua cáp USB.
-- **ESP32 (2)** trên xe robot: đọc cảm biến dò line, điều khiển động cơ qua L298N, đo vận tốc và gửi cho Pi qua Wi-Fi.
+- **Micro USB** để học sinh nói đáp án ở Game 1. Nhận dạng giọng nói chạy ngay trên Pi, không cần Internet.
+
+Bài đo vận tốc bằng xe robot (Bài 3 cũ) đã được bỏ khỏi ứng dụng. Firmware xe vẫn giữ trong `arduino/esp32_line_robot/` để tham khảo (mục 3.4).
 
 ---
 
@@ -46,7 +52,9 @@ Thành phần chính:
 **Cách đọc các sơ đồ trong tài liệu.** Mỗi sơ đồ có phần *Giải thích cho học sinh* ngay bên dưới.
 
 - **Sơ đồ khối** (Hình 1, 2): mỗi hình chữ nhật là một bộ phận, mũi tên cho biết dữ liệu hoặc điện đi từ đâu tới đâu. Mũi tên hai đầu: dữ liệu đi cả hai chiều.
-- **Lưu đồ giải thuật** (Hình 3–9): đọc từ ô **BẮT ĐẦU**, đi theo mũi tên. Hình thoi là câu hỏi Đúng/Sai: đi theo nhánh **Đ** nếu đúng, nhánh **S** nếu sai. Hình bình hành là nhập hoặc xuất dữ liệu. Vòng tròn có chữ (A, B, C) là điểm nối: đi tiếp từ vòng tròn cùng chữ đang có mũi tên đi ra. Ký hiệu đầy đủ ở mục 14.1.
+- **Lưu đồ giải thuật** (Hình 3–9): đọc từ ô **BẮT ĐẦU**, đi theo mũi tên. Hình thoi là câu hỏi Đúng/Sai: đi theo nhánh **Đ** nếu đúng, nhánh **S** nếu sai. Hình bình hành là nhập hoặc xuất dữ liệu (học sinh thao tác, loa đọc). Hình chữ nhật có hai vạch đứng là chương trình con, vẽ riêng bên cạnh. Vòng tròn có chữ (A, B, C) là điểm nối: đi tiếp từ vòng tròn cùng chữ đang có mũi tên đi ra. Ký hiệu đầy đủ ở mục 14.1.
+
+Mọi hình được vẽ bằng script `scripts/draw-diagrams.js` (mục 10.5).
 <!-- /cach-doc-so-do -->
 
 ![Hình 1. Sơ đồ khối tổng quát của hệ thống](so-do/hinh-1-so-do-khoi-tong-quat.png)
@@ -56,31 +64,27 @@ Thành phần chính:
 <!-- giai-thich:hardware -->
 **Giải thích cho học sinh.** Hãy hình dung thiết bị như một nhóm làm thí nghiệm, mỗi khối giữ một việc.
 
-1. **Khối xử lý trung tâm** (Raspberry Pi) là “bộ não”: nhận số liệu, tính toán, quyết định hiện gì lên màn hình.
+1. **Khối xử lý trung tâm** (Raspberry Pi) là “bộ não”: nhận số liệu, tính toán, quyết định hiện gì lên màn hình và đọc gì ra loa.
 2. **Khối hiển thị** là nơi học sinh nhìn và chạm. Mũi tên HDMI đi từ Pi sang màn hình (hình ảnh), mũi tên USB đi ngược lại (thao tác chạm).
 3. **Khối âm thanh** chỉ nhận dữ liệu từ Pi nên mũi tên đi một chiều: Pi phát bài hát và giọng đọc ra loa.
-4. **Khối đo lực**: tay ấn vào cảm biến FSR402, vi điều khiển ESP32 (1) đổi tín hiệu điện thành số niutơn (N), rồi gửi cho Pi qua dây USB.
-5. **Khối xe đo vận tốc**: cảm biến dò line nhìn xuống sàn, ESP32 (2) phát hiện vạch đen, tính vận tốc và điều khiển hai động cơ qua mạch công suất L298N. Pin cấp điện riêng cho động cơ.
-6. **Khối truyền thông** (Wi-Fi) nối xe với Pi không cần dây. Mũi tên hai đầu nghĩa là dữ liệu đi cả hai chiều: Pi gửi lệnh Bắt đầu/Dừng, xe gửi số đo vận tốc.
+4. **Khối thu âm** cũng chỉ một chiều nhưng ngược lại: micro gửi giọng nói của học sinh vào Pi.
+5. **Khối đo lực**: tay kéo cảm biến FSR402, vi điều khiển ESP32 (1) đổi tín hiệu điện thành số niutơn (N), rồi gửi cho Pi qua dây USB.
 
-**Liên hệ Vật lý.** Thiết bị có hai “dụng cụ đo”: khối đo lực đo **lực** (đơn vị N), khối xe đo **thời gian** đi hết 10 cm để suy ra **vận tốc** (đơn vị m/s).
+**Liên hệ Vật lý.** Thiết bị có một “dụng cụ đo” là khối đo lực, đo **lực** theo đơn vị niutơn (N). Game 2 dùng số đo này để tính **gia tốc** a = F / m.
 
-**Thử trả lời.** Vì sao mũi tên giữa khối âm thanh và Pi chỉ có một chiều, còn giữa Pi và khối truyền thông có hai chiều?
+**Thử trả lời.** Vì sao mũi tên giữa loa và Pi đi từ Pi ra, còn mũi tên giữa micro và Pi đi vào Pi?
 
-<details><summary>Xem đáp án</summary>Loa chỉ phát âm thanh, không gửi gì lại cho Pi. Còn Pi và xe vừa gửi lệnh, vừa nhận số đo nên cần hai chiều.</details>
+<details><summary>Xem đáp án</summary>Loa chỉ phát âm thanh mà Pi gửi ra. Micro thì thu giọng nói và gửi vào cho Pi xử lý.</details>
 <!-- /giai-thich -->
-
-
 
 | Khối | Thành phần | Chức năng |
 |---|---|---|
 | Khối nguồn | Adapter 5 V – 2,5 A | Cấp nguồn cho Raspberry Pi và thiết bị USB |
-| Khối xử lý trung tâm | Raspberry Pi 3B, RAM 1 GB | Chạy ứng dụng, xử lý dữ liệu đo, điều khiển xe qua HTTP |
-| Khối hiển thị | Màn hình cảm ứng 7 inch (HDMI + USB) | Hiển thị bài học, nhận thao tác chạm |
-| Khối âm thanh | Loa (jack 3,5 mm) | Phát bài hát và giọng đọc câu hỏi |
-| Khối đo lực | FSR402, ESP32 (1) | Đo lực ấn 0–60 N, gửi qua UART |
-| Khối xe đo vận tốc | Cảm biến dò line, ESP32 (2), L298N, 2 động cơ DC, pin | Đo thời gian qua các vạch đen cách nhau 10 cm, tính vận tốc |
-| Khối truyền thông | Điểm phát Wi-Fi `iot` (mạng 192.168.137.x) | Mạng cục bộ giữa Pi và xe; không cần Internet khi học |
+| Khối xử lý trung tâm | Raspberry Pi 3B, RAM 1 GB | Chạy ứng dụng, xử lý dữ liệu đo, nhận dạng giọng nói |
+| Khối hiển thị | Màn hình cảm ứng 7 inch (HDMI + USB) | Hiển thị bài học, nhận thao tác chạm và kéo thả |
+| Khối âm thanh | Loa | Phát bài hát và giọng đọc |
+| Khối thu âm | Micro USB | Học sinh nói đáp án ở Game 1 |
+| Khối đo lực | FSR402, ESP32 (1) | Đo lực kéo 0–60 N, gửi qua UART |
 
 ---
 
@@ -121,63 +125,28 @@ Thông số xử lý:
 
 Cách đọc lực: FSR402 đổi lực ấn thành điện áp, ESP32 đọc điện áp bằng ADC 12 bit được số từ 0 đến 4095. Thang 0–4095 ứng thẳng với thang lực 0–60 N, giống một thước đo có 4096 vạch chia đều: mỗi đơn vị ADC khoảng 0,015 N, ADC = 2048 là khoảng 30 N, ADC = 4095 là 60 N. `ADC_ZERO` và `ADC_SATURATION` là hai đầu của thang, có thể đặt theo từng cảm biến.
 
-### 3.3. Xe đo vận tốc
+### 3.3. Micro và loa
 
-Mã nguồn: [arduino/esp32_line_robot/esp32_line_robot.ino](../arduino/esp32_line_robot/esp32_line_robot.ino), hướng dẫn chi tiết tại [arduino/esp32_line_robot/README.md](../arduino/esp32_line_robot/README.md).
-
-| L298N / cảm biến | ESP32 |
+| Mục | Giá trị |
 |---|---|
-| ENA (PWM động cơ trái) | GPIO23 |
-| IN1, IN2 | GPIO22, GPIO21 |
-| IN3, IN4 | GPIO19, GPIO18 |
-| ENB (PWM động cơ phải) | GPIO5 |
-| A0 cảm biến dò line | GPIO34 (ADC1) |
-| GND | Nối chung ESP32, L298N, cảm biến |
+| Micro | Micro USB loại thường (cắm là chạy, không cần driver). Raspberry Pi không có micro sẵn |
+| Loa | Loa riêng (jack 3,5 mm hoặc USB) |
+| Thu âm | `arecord`, 16 kHz, 16 bit, mono, đọc thẳng card bằng `plughw:CARD=<tên>,DEV=0` |
 
-Lưu ý:
+Cách chọn micro: `stt_server.py` đọc danh sách `arecord -l` và ưu tiên card có tên chứa `USB`, `Mic`, `ReSpeaker` hoặc `Seeed`, rồi tới các card thu âm khác, cuối cùng là `default`. Muốn chỉ định thì đặt biến môi trường `STT_DEVICE`, ví dụ `STT_DEVICE=plughw:CARD=Device,DEV=0`. Không dùng `default` làm lựa chọn đầu vì trên Pi (PipeWire) thiết bị này có thể báo lỗi *capture slave is not defined*.
 
-- Không dùng GPIO4 cho tín hiệu analog: GPIO4 thuộc ADC2, không đọc được ổn định khi Wi-Fi bật.
-- Tháo jumper ENA/ENB trên L298N để ESP32 điều khiển PWM.
-- Động cơ dùng nguồn pin riêng, không lấy từ chân 3V3 của ESP32.
-- Đường đo gồm các vạch băng keo đen ngang cách nhau **10 cm**, rộng 1,5–2 cm, dán trên mặt bàn sáng màu. Xe chạy thẳng dọc dãy vạch; một cảm biến không tự lái theo đường cong.
-- Cảm biến hiện cách mặt bàn khoảng 1 cm, không hạ thấp hơn được. Ở độ cao này băng đen chỉ cao hơn mặt bàn khoảng 130–170 đơn vị ADC, nên ngưỡng phải đặt theo số đo thực tế (mục 10.2).
-- Xe không có encoder, vận tốc thực phụ thuộc pin và mặt sàn. Đó là lý do vận tốc được đo bằng vạch.
+**Chống tiếng loa lọt vào micro.** Loa và micro đặt gần nhau, nên máy làm việc kiểu bộ đàm, mỗi lúc chỉ nói hoặc nghe:
 
-Thông số đang dùng (ngày 26/11/2026):
+1. Loa đang đọc thì micro tắt.
+2. Đọc xong, chờ thêm 0,6 s rồi mới bật micro (tiếng loa vọng tắt hẳn trong khoảng này; số đo trên ReSpeaker: nền −51 dBFS, tiếng loa lọt −41 dBFS trung bình, về −49 dBFS sau 0,6 s).
+3. Bỏ 0,3 s đầu của mỗi lần thu (tiếng “bụp” khi mở micro).
+4. Giao diện bỏ mọi kết quả nhận được trong lúc loa đang phát, và bỏ kết quả có độ tin cậy dưới 0,6.
 
-| Nhóm | Thông số | Giá trị |
-|---|---|---|
-| Wi-Fi | Tên mạng | `iot` |
-| Cảm biến | Chân, kiểu đọc | GPIO34, analog 12 bit |
-| | Ngưỡng ± vùng đệm | 85 ± 30: ADC > 115 là đen, ADC < 55 là trắng |
-| | Chiều vạch đen | ADC cao hơn ngưỡng |
-| | Không thấy mặt sàn | ADC > 1 500 (xe bị nhấc lên, ra ngoài mép bàn): không tính là vạch |
-| Động cơ | PWM lúc bắt đầu → PWM tối đa | 60 → 160, tăng đều trong 8 s |
-| Đo | Khoảng cách vạch | 0,10 m |
-| | Khoảng cách tối thiểu giữa hai vạch | 40 ms (nhỏ hơn thì bỏ qua) |
-| Dừng xe | | Chỉ khi bấm Dừng, hoặc khi mất Wi-Fi |
+Đặt micro cách loa càng xa càng tốt, hướng micro về phía học sinh.
 
-Ngưỡng cảm biến và thông số động cơ chỉnh được qua trang web của xe, lưu trong bộ nhớ flash (NVS) của ESP32, không cần nạp lại firmware (mục 10.2, 10.3). Nạp lại firmware không xóa các giá trị này.
+### 3.4. Xe đo vận tốc (đã bỏ khỏi ứng dụng)
 
-Giá trị mặc định khi nạp firmware đặt trong `robot_config.h` (cạnh file `.ino`, không đưa lên Git vì chứa mật khẩu Wi-Fi):
-
-```c
-#pragma once
-#define WIFI_SSID "iot"
-#define WIFI_PASSWORD "mat-khau-wifi"
-
-#define LINE_SENSOR_PIN 34
-#define LINE_SENSOR_ANALOG 1
-#define LINE_SENSOR_THRESHOLD 85
-#define LINE_SENSOR_HYSTERESIS 30
-#define LINE_SENSOR_FLOOR_MAX 1500
-#define LINE_BLACK_BELOW_THRESHOLD 0   // 0: vạch đen cho ADC cao hơn ngưỡng
-#define LINE_DIGITAL_BLACK_LOW 0
-
-#define PWM_MIN 60
-#define PWM_MAX 160
-#define ACCELERATION_MS 8000
-```
+Xe robot ESP32 (2) đo vận tốc qua các vạch đen cách nhau 10 cm, trước đây dùng cho Bài 3. Từ ngày 03/12/2026 ứng dụng không còn bài này và không còn mã kết nối xe (HTTP, UDP). Firmware, sơ đồ chân, cách hiệu chuẩn và đọc log của xe vẫn giữ trong [arduino/esp32_line_robot/README.md](../arduino/esp32_line_robot/README.md). Cấu hình `robot_config.h` chứa mật khẩu Wi-Fi, không đưa lên Git.
 
 ---
 
@@ -186,12 +155,9 @@ Giá trị mặc định khi nạp firmware đặt trong `robot_config.h` (cạn
 | Kết nối | Giao thức | Dữ liệu | Chu kỳ |
 |---|---|---|---|
 | ESP32 (1) → Pi | UART qua USB, 115200 baud, mỗi dòng một giá trị | `value:32.50N` | 200 ms |
-| Pi → ESP32 (2) | HTTP, cổng 80 | `POST /start`, `/stop`, `/reset` | Theo thao tác |
-| ESP32 (2) → Pi | UDP, cổng 4210 trên Pi | Một gói JSON cho mỗi vạch đo được | Ngay khi qua vạch |
-| ESP32 (2) → Pi | HTTP, cổng 80 | `GET /status?since=n`, phản hồi JSON (dự phòng khi mất gói UDP) | Pi hỏi mỗi 300 ms |
-| ESP32 (2) → trình duyệt | HTTP, cổng 80 | Log, chẩn đoán, hiệu chuẩn (`/logs`, `/diag`, `/config`, `/motor`) | Theo yêu cầu |
-| Cảm biến → ESP32 (2) | Analog GPIO34, ADC 12 bit | Mức đen/trắng | 1 ms |
-| ESP32 (2) → L298N | PWM 2 kHz, 8 bit | Độ rộng xung 60–160 | 20 ms |
+| Micro → `stt_server.py` | ALSA (`arecord`), PCM 16 kHz mono | Âm thanh thô | Liên tục khi đang nghe |
+| `stt_server.py` ↔ `main.js` | stdin/stdout của tiến trình con, JSON mỗi dòng một thông điệp | Lệnh nghe, kết quả nhận dạng | Theo câu hỏi |
+| `main.js` ↔ giao diện | IPC của Electron | Lực, trạng thái cổng, sự kiện giọng nói | Theo sự kiện |
 
 ### 4.1. Cổng nối tiếp
 
@@ -205,56 +171,24 @@ value:32.50N                     ← định dạng của ESP32 (1)
 
 Dòng không đúng định dạng được báo trên giao diện, không làm dừng ứng dụng. Nếu cổng chưa có thiết bị, ứng dụng thử mở lại sau mỗi 3 s.
 
-### 4.2. HTTP của xe
+### 4.2. Nhận dạng giọng nói
 
-| Lệnh | Chức năng |
-|---|---|
-| `POST /start` | Xóa số vạch, đặt mốc thời gian, cho động cơ chạy |
-| `POST /stop` | Dừng động cơ, giữ số liệu |
-| `POST /reset` | Dừng động cơ, xóa số vạch |
-| `GET /status?since=n` | Trạng thái xe và các số đo có số thứ tự lớn hơn `n` |
-| `GET /status?since=n&udp=4210` | Như trên, đồng thời đăng ký máy gửi yêu cầu nhận số đo qua UDP ở cổng 4210 |
-| `GET /` | Trang điều khiển: nút Bắt đầu/Dừng/Đặt lại, bảng vạch, giá trị cảm biến, khung hiệu chuẩn và tăng tốc |
-| `GET /logs` | Trang xem log trực tiếp (mục 10.4) |
-| `GET /log?since=n`, `GET /log.json?since=n` | Log dạng văn bản và JSON |
-| `GET /diag` | Chẩn đoán: lý do khởi động, RAM, Wi-Fi, cấu hình và giá trị cảm biến |
-| `GET /config?threshold=&hysteresis=&floor=&black=` | Đọc hoặc đổi cấu hình cảm biến, lưu vào flash |
-| `GET /motor?pwm_min=&pwm_max=&accel_ms=` | Đọc hoặc đổi thông số động cơ, lưu vào flash |
-| `POST /reboot` | Khởi động lại ESP32 |
+`main.js` chạy [speech/stt_server.py](../speech/stt_server.py) bằng Python trong `speech/.venv` (nếu có, không thì `python3`) và nói chuyện bằng JSON, mỗi dòng một thông điệp:
 
-Ví dụ phản hồi `/status`:
-
-```json
-{"type":"speed","boot_id":184467,"seq":3,"value":1.237,"unit":"km/h","speed_mps":0.3436,
- "distance_m":0.40,"line_count":4,"line_spacing_m":0.100,"elapsed_s":1.62,"pwm":110,
- "running":true,"stop_reason":"","sensor_raw":18,"on_line":false,"log_seq":152,
- "events":[
-  {"seq":2,"line":3,"t_s":1.181,"interval_s":0.3740,"speed_mps":0.2674,"speed_kmh":0.963},
-  {"seq":3,"line":4,"t_s":1.472,"interval_s":0.2910,"speed_mps":0.3436,"speed_kmh":1.237}]}
+```text
+Vào (stdin):   {"cmd":"listen","session":3,"grammar":["đáp án a","bê","hướng đông",...]}
+               {"cmd":"stop"}   {"cmd":"quit"}
+Ra (stdout):   {"type":"ready","model":"vosk-model-small-vn-0.4"}
+               {"type":"listening","session":3,"device":"plughw:CARD=Device,DEV=0"}
+               {"type":"partial","session":3,"text":"đáp án"}
+               {"type":"final","session":3,"text":"đáp án bê","conf":0.93}
+               {"type":"stopped","session":3}
+               {"type":"error","code":"mic","message":"..."}
 ```
 
-- Mỗi phần tử `events` là một vạch: thời điểm `t_s`, khoảng thời gian `interval_s` tới vạch trước, vận tốc `speed_mps = 0,10 / interval_s`.
-- Pi gửi kèm `since` là số thứ tự cuối đã nhận, nên không bỏ sót số đo nào. ESP32 giữ 64 số đo gần nhất.
-- `boot_id` đổi khi ESP32 khởi động lại; Pi dựa vào đó để đọc lại từ đầu.
-- Vận tốc được tính trên ESP32 tại thời điểm qua vạch, độ trễ mạng không ảnh hưởng kết quả.
-
-Vì lý do an toàn, ứng dụng chỉ kết nối tới địa chỉ IP nội bộ (`10.x`, `172.16–31.x`, `192.168.x`, `169.254.x`) hoặc tên `.local`, và chờ tối đa 4 s cho mỗi yêu cầu.
-
-### 4.3. Gửi ngay số đo qua UDP
-
-Để vận tốc hiện lên ngay khi xe chạm vạch, không phải chờ lần hỏi kế tiếp (tới 300 ms):
-
-1. Khi kết nối, Pi gọi `/status?since=0&udp=4210`. Xe ghi nhớ IP của Pi và cổng 4210, ghi log "Gửi ngay số đo vận tốc qua UDP tới …".
-2. Mỗi khi đo xong một vạch, xe gửi ngay một gói UDP tới Pi:
-
-   ```json
-   {"type":"speed_event","boot_id":184467,"seq":3,"line":4,"t_s":1.472,"interval_s":0.2910,"speed_mps":0.3436,"speed_kmh":1.237}
-   ```
-
-3. Pi (`main.js`) nhận gói ở cổng 4210, chỉ chấp nhận gói đến từ đúng IP của xe, rồi chuyển cho Bài 3 qua kênh IPC `esp32:event`.
-4. Bài 3 chỉ nhận gói có `seq` bằng số thứ tự cuối cùng + 1. Nếu một gói bị mất, lần hỏi `/status?since=n` kế tiếp lấy bù đủ, nên không bỏ sót vạch nào.
-
-UDP không cần thêm thư viện: ESP32 dùng `WiFiUdp`, Pi dùng module `dgram` có sẵn trong Node.js. Trên Windows, tường lửa phải cho phép `electron.exe` nhận UDP; trên Raspberry Pi OS mặc định không chặn.
+- `grammar` là danh sách cụm từ được phép nghe cho câu hỏi đang mở (tối đa 200 cụm). Vosk chỉ chọn trong danh sách này hoặc trả `[unk]`, nên nhận đúng hơn nhiều so với nghe tự do.
+- `session` tăng mỗi lần bật micro; giao diện bỏ các kết quả trễ của lần nghe trước.
+- Biến môi trường: `STT_MODEL` (thư mục mô hình, mặc định `speech/model`), `STT_DEVICE` (micro ALSA), `STT_TEST_AUDIO` (file PCM 16 kHz thay micro, dùng để kiểm thử).
 
 ---
 
@@ -264,14 +198,14 @@ UDP không cần thêm thư viện: ESP32 dùng `WiFiUdp`, Pi dùng module `dgra
 
 | Ngôn ngữ | Dùng ở đâu | Quy mô |
 |---|---|---|
-| JavaScript (ES2020 trở lên) | Ứng dụng Electron: `src/main.js`, `src/preload.js`, các bài học trong `src/renderer/`; các script trong `scripts/` | khoảng 2 360 dòng |
-| CSS3 | `src/renderer/styles.css`: bố cục Grid/Flexbox, biến CSS, hiệu ứng, khối chế độ nhẹ | khoảng 290 dòng |
-| HTML5 | `src/renderer/index.html` là khung trang; giao diện từng bài được tạo bằng chuỗi HTML trong JavaScript | khoảng 20 dòng |
-| C++ (Arduino) | Firmware ESP32: `esp32_line_robot.ino` (xe), `fsr402_uart.ino` (cảm biến lực) | khoảng 620 dòng |
-| Bash | Lệnh quản trị trên Raspberry Pi: cập nhật mã, kiểm tra nguồn, bật/tắt dịch vụ | – |
-| Python | Chỉ để chạy công cụ `edge-tts` tạo giọng đọc trên laptop; dự án không chứa mã Python | – |
+| JavaScript (ES2020 trở lên) | Ứng dụng Electron: `src/main.js`, `src/preload.js`, các bài học trong `src/renderer/`; các script trong `scripts/` | khoảng 3 100 dòng |
+| CSS3 | `src/renderer/styles.css`: bố cục Grid/Flexbox, biến CSS, hiệu ứng, khối chế độ nhẹ | khoảng 470 dòng |
+| HTML5 | `src/renderer/index.html` là khung trang; giao diện từng bài được tạo bằng chuỗi HTML trong JavaScript | khoảng 25 dòng |
+| Python 3 | `speech/stt_server.py` (nhận dạng giọng nói), `speech/fix_execstack.py`; công cụ `edge-tts` tạo giọng đọc trên laptop | khoảng 310 dòng |
+| C++ (Arduino) | Firmware ESP32: `fsr402_uart.ino` (cảm biến lực); `esp32_line_robot.ino` (xe, không còn dùng) | khoảng 620 dòng |
+| Bash | `speech/setup-pi.sh`; lệnh quản trị trên Raspberry Pi | khoảng 40 dòng |
 
-Định dạng dữ liệu: JSON (phản hồi HTTP của xe, `package.json`), dòng văn bản qua UART (`value:32.50N`), Markdown (tài liệu), MP3 và WAV (âm thanh), SVG và PNG (hình ảnh).
+Định dạng dữ liệu: JSON (thông điệp nhận dạng giọng nói, `package.json`), dòng văn bản qua UART (`value:32.50N`), Markdown (tài liệu), MP3 và WAV (âm thanh), SVG và PNG (hình ảnh).
 
 Ứng dụng viết bằng JavaScript thuần, không dùng framework giao diện (React, Vue) và không dùng công cụ đóng gói (bundler). Sửa file xong, mở lại ứng dụng là thay đổi có hiệu lực, không cần bước build.
 
@@ -281,20 +215,22 @@ UDP không cần thêm thư viện: ESP32 dùng `WiFiUdp`, Pi dùng module `dgra
 |---|---|---|
 | Electron | 39.8.10 | Đóng gói Chromium và Node.js thành ứng dụng desktop. Bản 39 có sẵn binary cho Raspberry Pi OS 32-bit (`armv7l`) |
 | Node.js | Laptop: 22 trở lên (đang dùng 24.11). Pi: 20 (gói của Raspberry Pi OS) | Chạy `npm` và script khởi động. Mã ứng dụng chạy trên Node.js tích hợp sẵn trong Electron |
-| npm | Đi kèm Node.js | Cài gói, chạy các lệnh `npm start`, `npm run check`, `npm run voice` |
+| npm | Đi kèm Node.js | Cài gói, chạy các lệnh `npm start`, `npm run check`, `npm run smoke`, `npm run voice` |
 | serialport | 13.0.0 | Liệt kê cổng nối tiếp trong hộp thoại chọn cổng; mở cổng trên Windows. Trên Linux, ứng dụng cấu hình cổng bằng lệnh `stty` và đọc trực tiếp file thiết bị `/dev/ttyUSB0` |
+| Vosk (Python) | 0.3.45 | Nhận dạng giọng nói offline. Cài trong `speech/.venv` trên Pi |
+| Mô hình `vosk-model-small-vn-0.4` | 0.4 | Mô hình tiếng Việt nhỏ (32 MB nén, 51 MB giải nén), đặt ở `speech/model`; Pi 3 dùng khoảng 96 MB RAM |
 
 API dùng trong giao diện (có sẵn trong Chromium):
 
 | API | Dùng để |
 |---|---|
-| Canvas 2D | Vẽ đồ thị v(t) ở Bài 3 |
-| SVG | Vẽ lại hành trình và mũi tên độ dịch chuyển ở Bài 1 |
-| HTMLAudioElement | Phát bài hát và file giọng đọc MP3 |
+| Pointer Events | Kéo thả bằng ngón tay (`drag.js`): Tập hợp, Nguyên tử, vật nặng ở Game 2 |
+| SVG | Xe tải ở Game 2; vẽ lại hành trình và mũi tên độ dịch chuyển ở Game 1 |
+| HTMLAudioElement | Phát bài hát và các file giọng đọc MP3 (`voice.js`) |
 | Web Audio API | Tiếng gieo xúc xắc |
 | Web Speech API | Giọng đọc dự phòng khi thiếu file MP3 |
 
-API dùng trong tiến trình chính (Node.js): `child_process` (gọi `stty`), `fs` (đọc cổng nối tiếp), `fetch` (gọi HTTP tới xe), `dgram` (nhận UDP từ xe), IPC của Electron (`ipcMain`, `contextBridge`). Giao diện dùng thêm `localStorage` để nhớ IP xe kết nối gần nhất.
+API dùng trong tiến trình chính (Node.js): `child_process` (gọi `stty`, chạy `stt_server.py`), `fs` (đọc cổng nối tiếp), IPC của Electron (`ipcMain`, `contextBridge`).
 
 ### 5.3. Firmware ESP32
 
@@ -302,8 +238,7 @@ API dùng trong tiến trình chính (Node.js): `child_process` (gọi `stty`), 
 |---|---|---|
 | Arduino IDE | 2.3.8 | Soạn, biên dịch và nạp firmware |
 | arduino-cli | 1.4.1 | Biên dịch bằng dòng lệnh, đi kèm Arduino IDE |
-| Board package *esp32 by Espressif Systems* | 3.3.10 | Lõi Arduino cho ESP32, xây dựng trên ESP-IDF và hệ điều hành thời gian thực FreeRTOS |
-| Thư viện | Có sẵn trong board package | `WiFi`, `WebServer` (HTTP server), `WiFiUdp` (gửi số đo qua UDP), `Preferences` (lưu cấu hình vào flash NVS), `esp_timer` (đồng hồ micro giây), `esp_random`, `esp_system` (lý do khởi động lại); FreeRTOS cho tác vụ đọc cảm biến 1 ms (`xTaskCreatePinnedToCore`) và hàng đợi (`xQueue`) chuyển sự kiện cảm biến sang vòng lặp chính để ghi log. Không cần cài thêm thư viện ngoài |
+| Board package *esp32 by Espressif Systems* | 3.3.10 | Lõi Arduino cho ESP32 |
 
 ### 5.4. Hệ điều hành và dịch vụ trên Raspberry Pi
 
@@ -327,7 +262,7 @@ API dùng trong tiến trình chính (Node.js): `child_process` (gọi `stty`), 
 | GitHub | – | Lưu trữ mã nguồn: https://github.com/tuantran0707/teach-physics (công khai) |
 | WinSCP | – | Chuyển file giữa laptop và Pi qua SFTP (mục 9.4) |
 | PuTTY (`putty`, `plink`, `pscp`) | – | SSH, chạy lệnh và chép file bằng dòng lệnh |
-| Python + `edge-tts` | 3.14, 7.3.1 | Tạo giọng đọc MP3 cho câu hỏi (`npm run voice`), giọng `vi-VN-HoaiMyNeural` |
+| Python + `edge-tts` | 3.14, 7.3.1 | Tạo giọng đọc MP3 (`npm run voice`), giọng `vi-VN-HoaiMyNeural` |
 | Raspberry Pi Imager | – | Ghi Raspberry Pi OS lên thẻ nhớ |
 
 ### 5.6. Tài nguyên bên ngoài
@@ -335,8 +270,10 @@ API dùng trong tiến trình chính (Node.js): `child_process` (gọi `stty`), 
 | Tài nguyên | Nguồn | Ghi chú |
 |---|---|---|
 | Hình Sóc Nâu, Robot (`assets/garden/squirrel.svg`, `robot.svg`) | OpenMoji | Giấy phép CC BY-SA 4.0, xem [TAI-SAN-HINH-ANH.md](TAI-SAN-HINH-ANH.md) |
-| Giọng đọc câu hỏi (`assets/voice/*.mp3`) | Dịch vụ đọc văn bản của Microsoft, gọi qua `edge-tts` | Cần Internet lúc tạo; ứng dụng phát file đã tạo, không cần mạng |
-| Bài hát, hình người đẩy xe | – | Nguồn chưa được ghi trong [TAI-SAN-HINH-ANH.md](TAI-SAN-HINH-ANH.md); cần bổ sung vì repo đang công khai |
+| Hình hoa, quả, con vật, đồ vật ở bài Tập hợp | Emoji của hệ điều hành | Không kèm file ảnh; mỗi máy hiển thị theo bộ emoji của mình |
+| Giọng đọc (`assets/voice/*.mp3`) | Dịch vụ đọc văn bản của Microsoft, gọi qua `edge-tts` | Cần Internet lúc tạo; ứng dụng phát file đã tạo, không cần mạng |
+| Mô hình nhận dạng `vosk-model-small-vn-0.4` | alphacephei.com/vosk/models | Giấy phép Apache 2.0; không đưa lên Git, mỗi máy tự tải (mục 9.2.1) |
+| Bài hát | – | Nguồn chưa được ghi trong [TAI-SAN-HINH-ANH.md](TAI-SAN-HINH-ANH.md); cần bổ sung vì repo đang công khai |
 
 ---
 
@@ -347,28 +284,38 @@ API dùng trong tiến trình chính (Node.js): `child_process` (gọi `stty`), 
 ```text
 teach-physics/
 ├── src/
-│   ├── main.js                  Tiến trình chính: cửa sổ, cổng nối tiếp, HTTP tới xe
+│   ├── main.js                  Tiến trình chính: cửa sổ, cổng nối tiếp, chạy bộ nhận giọng nói
 │   ├── preload.js               Cầu nối IPC, bật chế độ nhẹ trên Pi
 │   └── renderer/
 │       ├── index.html
-│       ├── app.js               Trang chủ, hướng dẫn, bài hát, hộp thoại cảm biến
+│       ├── app.js               Trang chủ ba môn, hướng dẫn có giọng đọc, bài hát, hộp thoại cảm biến
+│       ├── voice-lines.js       Mọi câu loa đọc (mã câu → chữ, cách đọc)
+│       ├── voice.js             Phát lần lượt các file MP3, ngắt khi có câu mới
+│       ├── drag.js              Kéo thả bằng ngón tay (dùng chung)
 │       ├── styles.css           Giao diện, gồm khối CSS chế độ nhẹ (physics-lite)
 │       ├── lessons/
-│       │   ├── questions.js     Bộ 10 câu hỏi Bài 1 (dùng chung cho tạo giọng đọc)
-│       │   ├── displacement.js  Bài 1: Khu vườn trên mây
-│       │   ├── force.js         Bài 2: Lực ma sát
-│       │   └── speed.js         Bài 3: Vận tốc
+│       │   ├── questions.js     Bộ 10 câu hỏi Game 1
+│       │   ├── voice-answer.js  Trả lời câu hỏi bằng micro
+│       │   ├── displacement.js  Vật lý · Game 1: Khu vườn trên mây
+│       │   ├── newton.js        Vật lý · Game 2: Lực và gia tốc
+│       │   ├── sets.js          Toán · Tập hợp
+│       │   └── atom.js          Hóa · Cấu tạo nguyên tử
 │       └── assets/
 │           ├── garden/          Hình nhân vật, bài hát song.wav
-│           ├── force/           Hình người đẩy xe
-│           └── voice/           30 file MP3 giọng đọc câu hỏi
+│           └── voice/           File MP3 giọng đọc (câu hỏi và mọi câu trong voice-lines.js)
+├── speech/
+│   ├── stt_server.py            Nhận dạng giọng nói (Vosk), chạy như tiến trình con
+│   ├── setup-pi.sh              Cài Vosk và mô hình trên Pi
+│   ├── fix_execstack.py         Sửa libvosk.so để nạp được trên Raspberry Pi OS Trixie
+│   ├── model/                   Mô hình tiếng Việt (tự tải, không có trên Git)
+│   └── .venv/                   Môi trường Python (tự tạo, không có trên Git)
 ├── scripts/
 │   ├── start-electron.js        Khởi chạy Electron (npm start)
-│   ├── smoke-electron.js        Kiểm thử nhanh (npm run smoke)
-│   └── generate-voice.js        Tạo giọng đọc (npm run voice)
-├── arduino/esp32_line_robot/    Firmware xe: esp32_line_robot.ino, speed_event.h, README.md
-│                                (robot_config.h tự tạo, không đưa lên Git)
+│   ├── smoke-electron.js        Kiểm thử nhanh cả 4 bài (npm run smoke)
+│   ├── generate-voice.js        Tạo giọng đọc (npm run voice)
+│   └── draw-diagrams.js         Vẽ các hình trong docs/so-do/ (npm run diagrams)
 ├── touch-esp32/fsr402_uart/     Firmware cảm biến lực
+├── arduino/esp32_line_robot/    Firmware xe đo vận tốc (không còn dùng)
 ├── deploy/                      File autostart mẫu
 └── docs/                        Tài liệu và hình vẽ (so-do/)
 ```
@@ -382,21 +329,19 @@ teach-physics/
 <!-- giai-thich:software -->
 **Giải thích cho học sinh.** Phần mềm trên Pi chia ba lớp, giống một quán ăn có bếp, người phục vụ và bàn ăn.
 
-1. **Tiến trình chính** là “nhà bếp”: làm việc trực tiếp với thiết bị thật, gồm mở cửa sổ, đọc cảm biến lực qua cổng USB, nói chuyện với xe qua Wi-Fi (HTTP và UDP).
+1. **Tiến trình chính** là “nhà bếp”: làm việc trực tiếp với thiết bị thật, gồm mở cửa sổ, đọc cảm biến lực qua cổng USB, chạy chương trình nghe giọng nói.
 2. **Lớp trung gian** là “người phục vụ”: chuyển dữ liệu giữa bếp và bàn ăn qua một cầu nối duy nhất. Giao diện không được tự vào bếp, nhờ vậy an toàn hơn.
-3. **Giao diện** là “bàn ăn”: trang chủ và ba bài học mà học sinh nhìn thấy. Từ trang chủ chọn Bài 1, 2 hoặc 3; Bài 1 lấy thêm hình ảnh, âm thanh trong thư mục tài nguyên.
-4. Đọc theo mũi tên: số đo từ cảm biến đi từ trên xuống (bếp → người phục vụ → bàn ăn). Lệnh của học sinh (bấm Bắt đầu) đi ngược lên, nên một số mũi tên có hai đầu.
+3. **Giao diện** là “bàn ăn”: trang chủ và bốn bài học mà học sinh nhìn thấy. Các bài dùng chung bộ phát giọng đọc và bộ kéo thả.
+4. Đọc theo mũi tên: số đo lực và lời nói đi từ trên xuống (bếp → người phục vụ → bàn ăn). Lệnh “bắt đầu nghe” đi ngược lên, nên một số mũi tên có hai đầu.
 
-**Thử trả lời.** Khi học sinh bấm “Bắt đầu” ở Bài 3, lệnh đi qua những lớp nào để tới xe?
+**Thử trả lời.** Khi học sinh nói “Đáp án Bê”, lời nói đi qua những phần nào để tới cửa sổ câu hỏi?
 
-<details><summary>Xem đáp án</summary>Giao diện (Bài 3) → lớp trung gian (cầu nối IPC) → tiến trình chính (giao tiếp HTTP) → xe ESP32 (2).</details>
+<details><summary>Xem đáp án</summary>Micro → stt_server.py (đổi tiếng nói thành chữ) → tiến trình chính → lớp trung gian (cầu nối IPC) → giao diện (Game 1).</details>
 <!-- /giai-thich -->
 
-
-
-- **Tiến trình chính** (`main.js`, Node.js) giữ quyền truy cập phần cứng: mở cổng nối tiếp, gọi HTTP tới xe, tạo cửa sổ toàn màn hình trên Pi.
+- **Tiến trình chính** (`main.js`, Node.js) giữ quyền truy cập phần cứng: mở cổng nối tiếp, chạy `stt_server.py`, tạo cửa sổ toàn màn hình trên Pi. Cửa sổ đặt `autoplayPolicy: 'no-user-gesture-required'` để loa đọc được ngay khi vào bài, chưa cần chạm.
 - **Lớp trung gian** (`preload.js`) cung cấp đối tượng `window.physicsBridge`. Giao diện không chạy Node.js (`contextIsolation: true`, `nodeIntegration: false`).
-- **Giao diện** gồm trang chủ và các bài học. Mỗi bài là một mô-đun có hàm `mount()` trả về hàm dọn dẹp khi rời bài.
+- **Giao diện** gồm trang chủ và các bài học. Mỗi bài là một mô-đun có hàm `mount()` trả về `{ cleanup, start }`: `cleanup` dọn timer và sự kiện khi rời bài, `start` chạy khi học sinh đóng màn hướng dẫn (thường là đọc câu đầu tiên).
 
 Các kênh IPC:
 
@@ -405,67 +350,121 @@ Các kênh IPC:
 | `serial:list`, `serial:connect`, `serial:disconnect` | Giao diện → chính | Liệt kê, mở, đóng cổng nối tiếp |
 | `sensor:data` | Chính → giao diện | `{ type: 'force', value }` |
 | `sensor:connection`, `sensor:error`, `sensor:warning` | Chính → giao diện | Trạng thái và lỗi cổng nối tiếp |
-| `esp32:connect`, `esp32:status`, `esp32:command`, `esp32:disconnect` | Giao diện → chính | Kết nối, đọc trạng thái, gửi lệnh tới xe |
-| `esp32:event` | Chính → giao diện | Số đo một vạch, nhận qua UDP |
+| `stt:start`, `stt:listen`, `stt:stop` | Giao diện → chính | Nạp mô hình, bắt đầu nghe với danh sách cụm từ, dừng nghe |
+| `stt:event` | Chính → giao diện | Thông điệp từ `stt_server.py` (mục 4.2), thêm `exit` khi tiến trình dừng |
+
+**Giọng đọc.** Mỗi câu loa đọc có một mã trong `voice-lines.js`, ví dụ `'g1-hd-1': 'Bấm nút xúc xắc để biết số bước.'`. Câu có thể kèm cách đọc riêng (`say`) khi chữ hiển thị đọc dễ sai: “Proton” đọc là “Prô tôn”, “N” đọc là “niu tơn”. `npm run voice` tạo `assets/voice/<mã>.mp3` cho mọi câu. Số được ghép từ các file `so-0` … `so-60`, ví dụ “Được 4 bước” = `g1-duoc` + `so-4` + `buoc`. `voice.js` phát lần lượt từng file; câu mới ngắt câu đang đọc. Thiếu file MP3 thì dùng giọng đọc của hệ điều hành.
 
 ### 6.3. Chế độ nhẹ
 
-Trên Linux ARM, `main.js` truyền cờ `--physics-lite`, `preload.js` gắn class `physics-lite` vào thẻ `<html>`. Khối CSS tương ứng tắt blur nền, bóng đổ và các animation trang trí lặp vô hạn, nhưng giữ các chuyển động có ý nghĩa vật lý (xe chạy, đường cuộn). Ép bật/tắt bằng biến môi trường `PHYSICS_LITE=1` hoặc `PHYSICS_LITE=0`.
+Trên Linux ARM, `main.js` truyền cờ `--physics-lite`, `preload.js` gắn class `physics-lite` vào thẻ `<html>`. Khối CSS tương ứng tắt blur nền, bóng đổ và các animation trang trí lặp vô hạn (nút nhấp nháy, vòng electron quay), nhưng giữ các chuyển động có ý nghĩa (xe tải chạy, Sóc đi). Ép bật/tắt bằng biến môi trường `PHYSICS_LITE=1` hoặc `PHYSICS_LITE=0`.
 
 ---
 
 ## 7. Các bài học
 
-### 7.1. Bài 1: Khu vườn trên mây
+Mọi bài bắt đầu bằng **màn hướng dẫn**: loa đọc lời giới thiệu rồi từng bước, bước đang đọc được tô sáng. Nút 🔊 đọc lại, nút **Bắt đầu ▶** vào bài. Nút **Hướng dẫn** trên thanh tiêu đề mở lại màn này bất cứ lúc nào.
+
+### 7.1. Vật lý · Game 1: Khu vườn trên mây
 
 Trước khi vào trò chơi, màn hình phát bài hát **Khỉ Vàng và Voi Lam** kèm lời chạy theo nhạc, giới thiệu khái niệm quãng đường, tốc độ, độ dịch chuyển, vận tốc.
 
-Luật chơi:
+Luật chơi (đã rút gọn cho học sinh chậm phát triển trí tuệ):
 
-- Bản đồ 13 × 9 ô, mỗi ô 1 m. Hang Sóc là điểm xuất phát, Hội chợ ở góc trên bên phải.
-- Có 4 loại quả (táo, cam, nho, dâu), mỗi loại 3 cây; 8 chướng ngại vật (bùn, bụi gai, hố sâu). Bản đồ sinh ngẫu nhiên và luôn được kiểm tra có đường đi. Nút **Đổi bản đồ** dùng được trước nước đi đầu tiên.
-- Đối thủ: **Robot** (máy tự tìm đường ngắn nhất bằng BFS) hoặc **học sinh thứ hai**.
-- Mỗi lượt gieo xúc xắc 1–6, rồi vạch đường bằng các nút Bắc/Nam/Đông/Tây (hoặc phím mũi tên, Backspace để xóa, Enter để đi). Khi đường vạch chạm Hội chợ thì dừng tại đó, không cần đi hết số bước.
-- Gặp cây có loại quả chưa hái: trả lời câu hỏi Vật lý, đúng thì hái được quả. Gặp chướng ngại: mất lượt.
-- Hái đủ **3 loại quả** rồi tới Hội chợ thì thắng. Cổng Hội chợ chặn người chơi chưa đủ quả.
+- Bản đồ **7 × 5 ô**, mỗi ô 1 m. Hang Sóc ở góc dưới bên trái, Hội chợ ở góc trên bên phải.
+- **2 loại quả** (táo, cam), mỗi loại 2 cây; 3 chướng ngại (vũng bùn, bụi gai, hố sâu), không đặt sát Hang. Bản đồ sinh ngẫu nhiên và luôn được kiểm tra: đi tới được mọi cây và Hội chợ, có cây quả trong vòng 4 bước. Nút **Đổi bản đồ** dùng được trước nước đi đầu tiên.
+- Đối thủ: **Robot** (máy tự tìm đường ngắn nhất) hoặc **Sóc Vàng** (học sinh thứ hai).
+- Mỗi lượt: bấm **🎲 Xúc xắc** (1–6 bước) → bấm mũi tên Bắc/Nam/Đông/Tây để vạch đường → bấm **Đi ▶**. Nút đang cần bấm nhấp nháy. Khi đường vạch chạm Hội chợ thì dừng tại đó, không cần đi hết số bước.
+- Gặp cây có loại quả chưa hái: trả lời câu hỏi, đúng thì hái được quả. Gặp chướng ngại: mất lượt.
+- Hái đủ **2 loại quả** rồi tới Hội chợ thì thắng. Cổng Hội chợ chặn người chơi chưa đủ quả.
+
+Loa đọc ở mọi bước: “Được 4 bước. Em chọn đường đi nhé.”, tên hướng khi bấm mũi tên, số bước khi Sóc đi (“một, hai, ba…”), tên chướng ngại khi gặp, “Hái được quả táo!”, lượt của ai, v.v.
 
 Câu hỏi và giọng đọc:
 
 - 10 câu trong [src/renderer/lessons/questions.js](../src/renderer/lessons/questions.js), bốc theo bộ đã xáo: hỏi hết 10 câu mới lặp lại.
-- Máy tự đọc câu hỏi và các đáp án bằng giọng AI tiếng Việt (giọng HoaiMy), nút 🔊 Nghe để đọc lại. Sau khi chọn, máy đọc "Chính xác!" hoặc "Chưa đúng." kèm lời giải thích.
-- Giọng đọc là 30 file MP3 trong `assets/voice/` (mỗi câu 3 file: câu hỏi, khi đúng, khi sai). Không cần mạng khi chạy.
+- Máy tự đọc câu hỏi và các đáp án, nút 🔊 Nghe để đọc lại. Sau khi chọn, máy đọc “Chính xác!” hoặc “Chưa đúng.” kèm lời giải thích.
 
-Kết thúc ván: trò chơi vẽ lại hành trình (đường xanh là quãng đường s, mũi tên tím là độ dịch chuyển d), rồi hiện bảng so sánh s với d, tốc độ trung bình s/t với vận tốc trung bình d/t, kèm hướng của độ dịch chuyển. Nút **Xem lại quá trình** chạy lại hoạt hình; nút **Quay lại kết quả** trở về bảng so sánh.
+Trả lời bằng giọng nói (micro USB):
 
-![Hình 8. Lưu đồ một lượt chơi trong Bài 1](so-do/hinh-8-luu-do-bai-1-tro-choi.png)
+- Máy đọc xong câu hỏi thì micro tự bật (nút 🎤 xanh nhấp nháy). Học sinh nói **“Đáp án A”**, **“Đáp án Bê”**, **“Đáp án Xê”**, hoặc đọc luôn nội dung đáp án như “hướng Đông”, “năm mét”. Máy tô sáng đáp án nghe được rồi chọn, giống như học sinh chạm vào nút. Chạm vào đáp án vẫn dùng được bình thường.
+- Nhận dạng chạy offline bằng **Vosk** (mục 4.2). Mỗi câu hỏi chỉ cho Vosk chọn trong vài chục cụm từ của câu đó. Chỉ nói “a” thì quá ngắn, máy hay bỏ qua, nên màn hình nhắc học sinh nói “Đáp án A”. Mô hình không có từ “cê”, “ét”, nên chữ C được nghe là “xê”, chữ s là “ét xì” hoặc “sờ”.
+- Chống tiếng loa lọt vào micro: mục 3.3. Kết quả có độ tin cậy dưới 0,6 bị coi là “chưa rõ” và học sinh được nhắc nói lại.
+- Không có micro hoặc chưa cài Vosk: nút 🎤 báo “Micro chưa sẵn sàng”, học sinh chạm để trả lời như thường.
 
-*Hình 8. Lưu đồ một lượt chơi trong Bài 1*
+Kết thúc ván: trò chơi vẽ lại hành trình (đường xanh là quãng đường s, mũi tên tím là độ dịch chuyển d), rồi hiện **bảng kết quả** ba dòng và loa đọc lại:
+
+| Dòng | Ví dụ | Cách tính |
+|---|---|---|
+| Quãng đường s | 12 m | Số ô đã đi × 1 m |
+| Độ dịch chuyển d | 7,2 m | Đoạn thẳng từ Hang tới Hội chợ |
+| Vận tốc v = d : t | 0,04 m/s | d chia cho thời gian chơi t (giây) |
+
+Nút **🔊 Nghe** đọc lại bảng, **🗺️ Xem đường đi** chạy lại hoạt hình, **Chơi lại** bắt đầu ván mới.
+
+![Hình 3. Lưu đồ một lượt chơi trong Game 1](so-do/hinh-3-luu-do-game-1.png)
+
+*Hình 3. Lưu đồ một lượt chơi trong Game 1*
 
 <!-- giai-thich:game -->
-**Giải thích cho học sinh.** Lưu đồ mô tả một lượt chơi của Bài 1: Khu vườn trên mây.
+**Giải thích cho học sinh.** Lưu đồ mô tả một lượt chơi của Game 1: Khu vườn trên mây.
 
-1. Gieo xúc xắc được n bước. Nếu là lượt của máy (Robot), máy tự tìm đường ngắn nhất; nếu là học sinh, học sinh chọn hướng Bắc/Nam/Đông/Tây cho đủ n bước (hoặc dừng sớm khi chạm Hội chợ).
-2. Trước mỗi bước, kiểm tra ô tiếp theo: nếu là Hội chợ mà chưa đủ 3 loại quả thì bị chặn, chuyển lượt.
+1. Gieo xúc xắc được n bước. Nếu là lượt của Robot, máy tự tìm đường ngắn nhất; nếu là học sinh, học sinh chọn hướng Bắc/Nam/Đông/Tây cho đủ n bước (hoặc dừng sớm khi chạm Hội chợ).
+2. Trước mỗi bước, kiểm tra ô tiếp theo: nếu là Hội chợ mà chưa đủ 2 loại quả thì bị chặn, chuyển lượt.
 3. Đi 1 ô thì **quãng đường s tăng thêm 1 m**.
-4. Gặp ô có quả chưa hái: trả lời câu hỏi Vật lý; trả lời đúng thì được bỏ quả vào giỏ.
-5. Tới Hội chợ với đủ 3 loại quả thì **thắng**, xem kết quả. Gặp chướng ngại (bùn, gai, hố) thì mất lượt. Còn bước thì đi tiếp (điểm nối B), hết bước thì chuyển lượt (điểm nối A).
+4. Gặp cây có quả chưa hái: trả lời câu hỏi; trả lời đúng thì được bỏ quả vào giỏ.
+5. Tới Hội chợ với đủ 2 loại quả thì **thắng**, xem bảng kết quả. Gặp chướng ngại (bùn, gai, hố) thì mất lượt. Còn bước thì đi tiếp, hết bước thì chuyển lượt.
 
-**Liên hệ Vật lý.** Cuối ván, trò chơi so sánh **quãng đường s** (tổng số mét đã đi, theo đường vòng) với **độ dịch chuyển d** (đoạn thẳng có hướng từ Hang Sóc tới Hội chợ). Luôn có s ≥ d, và **tốc độ trung bình s/t** luôn lớn hơn hoặc bằng **độ lớn vận tốc trung bình d/t**.
+**Liên hệ Vật lý.** Cuối ván, bảng so sánh **quãng đường s** (tổng số mét đã đi, theo đường vòng) với **độ dịch chuyển d** (đoạn thẳng từ Hang Sóc tới Hội chợ). Luôn có s ≥ d. **Vận tốc** v = d : t.
 
 **Thử trả lời.** Sóc đi 3 ô về Đông rồi 4 ô về Bắc. Quãng đường và độ dịch chuyển bằng bao nhiêu?
 
-<details><summary>Xem đáp án</summary>s = 3 + 4 = 7 m; d = √(3² + 4²) = 5 m, hướng Đông–Bắc.</details>
+<details><summary>Xem đáp án</summary>s = 3 + 4 = 7 m; d = √(3² + 4²) = 5 m.</details>
 <!-- /giai-thich -->
 
+![Hình 4. Lưu đồ trả lời câu hỏi bằng giọng nói](so-do/hinh-4-luu-do-tra-loi-bang-giong-noi.png)
 
+*Hình 4. Lưu đồ trả lời câu hỏi bằng giọng nói*
 
-### 7.2. Bài 2: Lực ma sát
+<!-- giai-thich:voice -->
+**Giải thích cho học sinh.** Lưu đồ cho biết máy nghe em trả lời như thế nào, và vì sao máy không nhầm tiếng loa với tiếng em.
 
-Mô hình: vật có trọng lực P = 50 N, phản lực N = 50 N, lực ma sát nghỉ cực đại 30 N. Lực kéo lấy từ cảm biến FSR402 hoặc thanh trượt 0–60 N. Khi lực kéo lớn hơn 30 N, vật chuyển động, lực càng lớn xe chạy càng nhanh. Nút ẩn/hiện số liệu giúp học sinh tự dự đoán trước khi xem.
+1. Máy hiện câu hỏi. Trong lúc **loa đọc thì micro tắt**, giống nói chuyện qua bộ đàm: mỗi lúc chỉ một bên nói.
+2. Loa đọc xong, máy chờ thêm **0,6 giây** cho tiếng loa tắt hẳn, rồi mới bật micro. 0,3 giây đầu của micro cũng bỏ đi.
+3. Máy chỉ nghe các câu có trong câu hỏi đó: “Đáp án A / Bê / Xê” hoặc nội dung đáp án.
+4. Nghe được mà **loa đang phát**, hoặc máy **chưa chắc chắn** (độ tin cậy dưới 0,6), hoặc câu nói **không khớp** đáp án nào: máy báo “chưa rõ” và nghe lại.
+5. Khớp đúng một đáp án: máy chọn đáp án đó, y như em chạm vào. Loa đọc “Chính xác” hoặc “Chưa đúng”.
 
-![Hình 6. Lưu đồ đo lực trên ESP32 (1)](so-do/hinh-6-luu-do-do-luc-esp32.png)
+**Thử trả lời.** Vì sao máy tắt micro khi loa đang đọc câu hỏi?
 
-*Hình 6. Lưu đồ đo lực trên ESP32 (1)*
+<details><summary>Xem đáp án</summary>Loa nằm gần micro. Nếu micro vẫn bật, máy có thể nghe chính tiếng loa đọc “đáp án A” rồi tự chọn đáp án A.</details>
+<!-- /giai-thich -->
+
+### 7.2. Vật lý · Game 2: Lực và gia tốc
+
+Định luật II Newton: **a = F / m**. Màn hình chia hai làn đường, mỗi làn một xe tải mini 2 kg. Học sinh kéo cảm biến lực thật (0–60 N); không có cảm biến thì dùng thanh trượt **Thử** ở góc dưới.
+
+**Phần 1 · Cùng khối lượng, khác lực.**
+
+1. Loa: “Xe ở trên. Em kéo nhẹ cảm biến, dưới 30 N, rồi thả tay.” Kéo quá 30 N thì loa nhắc “Mạnh quá rồi. Em kéo nhẹ thôi nhé.” và đo lại.
+2. Loa: “Xe ở dưới. Em kéo mạnh cảm biến, trên 30 N, rồi thả tay.” Kéo không quá 30 N thì loa nhắc “Chưa đủ mạnh…”.
+3. Bấm **Chạy ▶**: xe dưới chạy nhanh, xe trên chạy chậm (nhãn 🐇 NHANH, 🐢 CHẬM). Kết luận hiện và đọc: **“Cùng khối lượng. Lực lớn thì gia tốc lớn. Lực bé thì gia tốc bé.”**
+
+**Phần 2 · Cùng lực, khác khối lượng.**
+
+1. Loa: “Em kéo vật nặng, đặt lên xe ở dưới.” Học sinh kéo khối gạch 🧱 2 kg lên xe dưới (chạm vào gạch cũng được). Xe dưới thành 4 kg.
+2. Kéo cảm biến **một lần**: cùng lực đó dùng cho cả hai xe.
+3. Bấm **Chạy ▶**: xe nhẹ chạy nhanh, xe có vật nặng chạy chậm. Kết luận: **“Cùng lực kéo. Xe nhẹ thì gia tốc lớn. Xe nặng thì gia tốc bé.”**
+
+Mỗi làn hiện F, m và a = F : m. Ví dụ đo thử: phần 1 kéo 18 N và 44 N → a = 9,0 và 22,0 m/s²; phần 2 kéo 30 N → a = 15,0 m/s² (2 kg) và 7,5 m/s² (4 kg).
+
+Cách lấy số đo từ cảm biến: lực vượt 3 N thì tính là bắt đầu kéo, máy ghi **lực lớn nhất** trong lần kéo; lực xuống dưới 2 N (thả tay) hoặc kéo giữ quá 3,5 s thì lấy số đó. Lần kéo nhỏ hơn 5 N bị bỏ qua (chạm nhẹ, nhiễu).
+
+Hoạt cảnh: hai xe chạy nhanh dần đều với quãng đường x = ½·a·t². Hai làn dùng chung một tỉ lệ, chọn sao cho xe nhanh hơn tới đích sau 2,4 s; xe chậm tới đích muộn hơn theo đúng tỉ lệ √(a₁/a₂), tối đa 9 s.
+
+![Hình 5. Lưu đồ đo lực trên ESP32 (1)](so-do/hinh-5-luu-do-do-luc-esp32.png)
+
+*Hình 5. Lưu đồ đo lực trên ESP32 (1)*
 
 <!-- giai-thich:force -->
 **Giải thích cho học sinh.** Đây là việc ESP32 (1) làm mỗi 0,2 giây: đọc cảm biến lực và gửi số niutơn cho Pi.
@@ -483,135 +482,94 @@ Mô hình: vật có trọng lực P = 50 N, phản lực N = 50 N, lực ma sá
 <details><summary>Xem đáp án</summary>F = 1365 / 4095 × 60 = 20 N.</details>
 <!-- /giai-thich -->
 
+![Hình 6. Lưu đồ Game 2: Lực và gia tốc](so-do/hinh-6-luu-do-game-2.png)
 
+*Hình 6. Lưu đồ Game 2: Lực và gia tốc (bên phải là chương trình con “Đo một lần kéo”)*
 
-![Hình 7. Lưu đồ xử lý dữ liệu lực trong Bài 2](so-do/hinh-7-luu-do-bai-2-luc-ma-sat.png)
+<!-- giai-thich:newtonLesson -->
+**Giải thích cho học sinh.** Game 2 lấy lực kéo của em để tính gia tốc của xe tải.
 
-*Hình 7. Lưu đồ xử lý dữ liệu lực trong Bài 2*
+1. **Đo một lần kéo** (chương trình con bên phải): khi lực vượt 3 N là em bắt đầu kéo; máy nhớ **lực lớn nhất Fmax**. Khi em thả tay (lực dưới 2 N) hoặc kéo giữ quá 3,5 giây, máy dùng số Fmax đó. Lần kéo nhỏ hơn 5 N bị bỏ qua.
+2. Phần 1, xe trên cần lực **nhẹ** (không quá 30 N), xe dưới cần lực **mạnh** (trên 30 N). Kéo chưa đúng thì loa nhắc và em kéo lại.
+3. Bấm **Chạy**: mỗi xe có gia tốc a = F : m. Xe có gia tốc lớn hơn chạy nhanh hơn. Loa đọc kết luận.
+4. Phần 2: đặt vật nặng lên xe dưới (xe thành 4 kg), kéo **một lần**, cùng lực đó dùng cho cả hai xe, rồi bấm Chạy lần nữa.
 
-<!-- giai-thich:forceLesson -->
-**Giải thích cho học sinh.** Bài 2 so sánh lực kéo với lực ma sát nghỉ cực đại để biết vật đứng yên hay chuyển động.
+**Liên hệ Vật lý.** Định luật II Newton: a = F / m. Cùng m, F gấp đôi thì a gấp đôi. Cùng F, m gấp đôi thì a còn một nửa.
 
-1. Pi nhận một dòng dữ liệu từ cảm biến lực và tách ra con số F (N).
-2. So sánh: **F có lớn hơn 30 N không?** 30 N là lực ma sát nghỉ cực đại của vật trong bài.
-3. Nếu **có**: lực kéo thắng ma sát, vật **chuyển động**; lực càng lớn, vật chạy càng nhanh.
-4. Nếu **không**: lực ma sát nghỉ cân bằng với lực kéo, vật **đứng yên**.
-5. Vòng tròn A: lặp lại với dòng dữ liệu tiếp theo (5 lần mỗi giây).
+**Thử trả lời.** Kéo xe 2 kg bằng lực 20 N. Đặt thêm vật 2 kg lên xe rồi kéo cùng lực đó. Gia tốc đổi thế nào?
 
-**Liên hệ Vật lý.** Lực ma sát nghỉ luôn bằng lực kéo khi vật đứng yên, nhưng không thể vượt quá giá trị cực đại (ở đây 30 N). Khi lực kéo lớn hơn giá trị này, vật bắt đầu trượt.
-
-**Thử trả lời.** Kéo vật bằng lực 25 N thì lực ma sát nghỉ lúc đó bằng bao nhiêu?
-
-<details><summary>Xem đáp án</summary>25 N, vì vật đứng yên nên ma sát nghỉ cân bằng đúng với lực kéo.</details>
+<details><summary>Xem đáp án</summary>Lúc đầu a = 20 : 2 = 10 m/s². Thêm vật nặng, m = 4 kg, a = 20 : 4 = 5 m/s², chỉ còn một nửa.</details>
 <!-- /giai-thich -->
 
+### 7.3. Toán · Tập hợp
 
+Bên trái là một vòng tròn lớn chứa 12 hình xếp lộn xộn. Bên phải là 4 vòng tròn tập hợp:
 
-### 7.3. Bài 3: Vận tốc
-
-Hai chế độ:
-
-- **Mô phỏng** (chưa kết nối xe): một hành trình mẫu tăng tốc, chạy đều rồi giảm tốc, mỗi giây một điểm, đơn vị km/h.
-- **Xe thật**: nhấn **📶 Kết nối xe**. Ô IP điền sẵn `192.168.137.35` (hoặc IP kết nối thành công gần nhất); nếu cần sửa, dùng **bàn phím số trên màn hình** trong hộp thoại (0–9, dấu chấm, ⌫, Xóa hết, Mặc định). Bấm **Kết nối**, rồi **▶ Bắt đầu**. Đồng hồ, đồ thị và bảng chuyển sang m/s. Mỗi dòng bảng là một vạch: Vạch, Thời điểm t, Δt giữa hai vạch, v = 0,1 m ÷ Δt. Trục đồ thị tự co giãn theo vận tốc lớn nhất.
-
-Nguyên lý đo: xe qua vạch thứ nhất thì bắt đầu tính giờ. Từ vạch thứ hai, mỗi vạch cho một số đo v = 0,10 m ÷ Δt, là vận tốc trung bình trên đoạn 10 cm vừa đi, xấp xỉ vận tốc tức thời tại vạch. Số đo được gửi ngay qua UDP nên hiện trên màn hình gần như cùng lúc xe chạm vạch (mục 4.3).
-
-Chuyển động của xe:
-
-- Xe **chỉ chạy khi bấm Bắt đầu và chỉ dừng khi bấm Dừng**; không tự dừng khi hết vạch. Chỉ khi mất Wi-Fi xe mới tự dừng để an toàn, vì lúc đó Pi không gửi được lệnh Dừng.
-- Xe **chạy chậm rồi nhanh dần đều**: PWM tăng tuyến tính từ 60 lên 160 trong 8 s rồi giữ nguyên. Ở PWM thấp, động cơ cần 1–3 s mới đủ lực để lăn; việc tính giờ bắt đầu từ vạch đầu tiên nên không ảnh hưởng phép đo.
-
-Kết quả một lần chạy thật (26/11/2026, ngưỡng 85 ± 30):
-
-| Vạch | t (s) | Δt (s) | v (m/s) |
-|---|---|---|---|
-| 2 | 0,856 | 0,267 | 0,375 |
-| 3 | 1,086 | 0,230 | 0,435 |
-| 4 | 1,296 | 0,210 | 0,476 |
-
-Vận tốc tăng đều qua từng vạch, phù hợp với chuyển động nhanh dần.
-
-![Hình 3. Lưu đồ tác vụ đọc cảm biến dò line](so-do/hinh-3-luu-do-doc-cam-bien-do-line.png)
-
-*Hình 3. Lưu đồ tác vụ đọc cảm biến dò line*
-
-<!-- giai-thich:sensorTask -->
-**Giải thích cho học sinh.** Đây là việc ESP32 trên xe làm lặp đi lặp lại **1 000 lần mỗi giây**: nhìn xuống sàn và quyết định đang ở trên vạch đen hay mặt bàn.
-
-1. Mỗi 1 ms, đọc một giá trị ADC từ cảm biến. Băng đen phản xạ ít ánh sáng hồng ngoại nên cho số lớn (khoảng 145–191); mặt bàn sáng cho số nhỏ (khoảng 16–30). Số quá lớn (trên 1 500) nghĩa là xe bị nhấc lên, không tính.
-2. **Nhánh trái (đang ở mặt bàn):** gặp mẫu đen thì đếm k. Phải **đen 3 lần liên tiếp** mới tin là vạch thật, để không bị lừa bởi một hạt bụi hay vết bẩn. Thời điểm của mẫu đen **đầu tiên** được ghi lại là t₀.
-3. Khi đã chắc chắn là vạch: tăng số vạch N lên 1. Nếu đây là **vạch đầu tiên**, chỉ bấm “đồng hồ bấm giờ”. Từ **vạch thứ hai**, tính Δt = t₀ − t₁ (thời gian đi giữa hai vạch) và v = 0,1 / Δt.
-4. Lưu số đo, rồi lấy t₀ làm mốc t₁ cho vạch sau.
-5. **Nhánh phải (đang ở trên vạch):** phải thấy **trắng 5 lần liên tiếp** mới coi là đã ra khỏi vạch. Nhờ vậy một vạch không bị đếm hai lần.
-6. Vòng tròn **A** nghĩa là quay lại bước “Chờ chu kỳ 1 ms” để đọc mẫu tiếp theo.
-
-**Liên hệ Vật lý.** Đây chính là cách đo vận tốc trung bình **v = s / t** với s = 0,1 m cố định. Ví dụ xe qua vạch 3 lúc 1,086 s và vạch 4 lúc 1,296 s: Δt = 0,210 s, v = 0,1 / 0,210 ≈ 0,48 m/s. Vì đoạn 10 cm rất ngắn, số đo này gần bằng vận tốc tức thời của xe tại vạch.
-
-**Thử trả lời.** Nếu xe qua hai vạch liên tiếp cách nhau 0,25 s thì vận tốc là bao nhiêu?
-
-<details><summary>Xem đáp án</summary>v = 0,1 m / 0,25 s = 0,4 m/s.</details>
-<!-- /giai-thich -->
-
-
-
-Tác vụ này chạy riêng mỗi 1 ms với mức ưu tiên cao hơn web server, nên việc Pi hỏi dữ liệu không làm lệch thời điểm qua vạch. Mỗi mẫu ADC được phân loại:
-
-| Điều kiện | Kết quả |
+| Tập hợp | Phần tử |
 |---|---|
-| ADC > 1 500 | Trắng: cảm biến không thấy mặt sàn (xe bị nhấc lên, ra ngoài mép bàn), không tính là vạch |
-| ADC > ngưỡng + vùng đệm (115) | Đen |
-| ADC < ngưỡng − vùng đệm (55) | Trắng |
-| Ở giữa (55–115) | Vùng đệm: giữ trạng thái cũ, chống nhấp nháy ở mép băng keo |
+| Hoa | 🌹 hoa hồng, 🌻 hoa hướng dương, 🌼 hoa cúc |
+| Quả | 🍎 quả táo, 🍌 quả chuối, 🍉 quả dưa hấu |
+| Con vật | 🐶 con chó, 🐱 con mèo, 🐟 con cá |
+| Đồ vật | 🪑 cái ghế, ⏰ đồng hồ, ✏️ bút chì |
 
-Một vạch được xác nhận khi đọc 3 mẫu đen liên tiếp; xe ra khỏi vạch khi đọc 5 mẫu trắng liên tiếp. Thời điểm qua vạch lấy từ mẫu đen đầu tiên, đo bằng đồng hồ micro giây. Hai vạch cách nhau dưới 40 ms bị bỏ qua (thường là một vạch bị đếm hai lần ở mép).
+- **Chạm** vào hình: loa đọc tên (“Hoa hồng.”). Chạm vào tên tập hợp: loa đọc “Tập hợp hoa.”
+- **Kéo đúng**: hình nằm lại trong vòng, loa đọc “Đúng rồi! Hoa hồng thuộc tập hợp hoa.”
+- **Kéo sai**: hình bay về chỗ cũ, loa đọc “Chưa đúng. Hoa hồng thuộc tập hợp hoa. Em thử lại nhé.”
+- Xếp xong cả 12 hình: loa khen, màn hình viết các tập hợp theo cách viết của sách Toán: Hoa = { 🌹 ; 🌻 ; 🌼 }. Nút **🔀 Xếp lại** trộn hình để chơi lại.
 
-![Hình 4. Lưu đồ chương trình chính của xe](so-do/hinh-4-luu-do-chuong-trinh-chinh-xe.png)
+![Hình 7. Lưu đồ bài Tập hợp](so-do/hinh-7-luu-do-tap-hop.png)
 
-*Hình 4. Lưu đồ chương trình chính của xe*
+*Hình 7. Lưu đồ bài Tập hợp*
 
-<!-- giai-thich:carLoop -->
-**Giải thích cho học sinh.** Trong khi tác vụ ở Hình 3 lo đọc cảm biến, chương trình chính của xe lo **nghe lệnh, điều khiển động cơ và báo kết quả**.
+<!-- giai-thich:sets -->
+**Giải thích cho học sinh.** Mỗi lần em chạm hoặc kéo một hình, máy làm theo lưu đồ này.
 
-1. Khi bật nguồn: chuẩn bị các chân điều khiển, đọc cấu hình đã lưu (ngưỡng cảm biến, tốc độ), kết nối Wi-Fi rồi khởi động tác vụ đọc cảm biến (khung có hai vạch đứng là một chương trình con chạy song song).
-2. Vòng lặp chính bắt đầu ở “Nhận lệnh HTTP”: nghe xem Pi có bấm Bắt đầu, Dừng hay Đặt lại không.
-3. **Mất Wi-Fi?** Nếu mất thì dừng động cơ ngay, vì lúc đó Pi không thể gửi lệnh Dừng nữa. Đây là quy tắc an toàn.
-4. **Xe đang chạy?** Nếu đang chạy, tính lại PWM (mức điện cấp cho động cơ) theo công thức PWM = PWM₀ + (PWM₁ − PWM₀) × t / T: PWM tăng **đều đặn** theo thời gian, từ 60 lên 160 trong 8 giây.
-5. **Có số đo vận tốc mới?** Nếu tác vụ cảm biến vừa đo xong một vạch, gửi ngay cho Pi qua UDP và ghi vào nhật ký (log).
-6. Vòng tròn **A** đưa về đầu vòng lặp. Xe chỉ dừng khi nhận lệnh Dừng (hoặc mất Wi-Fi).
+1. Chỉ chạm (không kéo): loa đọc tên hình, rồi chờ em làm tiếp (điểm nối A).
+2. Kéo mà thả ra ngoài các vòng: hình bay về chỗ cũ.
+3. Thả vào vòng **sai**: loa nói hình đó thuộc tập hợp nào, hình bay về chỗ cũ để em thử lại.
+4. Thả vào vòng **đúng**: hình nằm lại trong vòng, loa khen. Xếp đủ 12 hình thì máy viết các tập hợp, ví dụ Hoa = { 🌹 ; 🌻 ; 🌼 }.
 
-**Liên hệ Vật lý.** PWM tăng đều làm lực kéo của động cơ tăng dần, nên xe **chạy chậm rồi nhanh dần**. Học sinh quan sát được điều này trong bảng: vận tốc tại các vạch sau lớn hơn vạch trước (ví dụ 0,375 → 0,435 → 0,476 m/s).
+**Liên hệ Toán.** Mỗi hình là một **phần tử**; hoa hồng **thuộc** tập hợp Hoa, viết 🌹 ∈ Hoa. Hoa hồng **không thuộc** tập hợp Quả, viết 🌹 ∉ Quả.
 
-**Thử trả lời.** Vì sao xe phải tự dừng khi mất Wi-Fi, trong khi bình thường chỉ dừng khi bấm nút?
+**Thử trả lời.** Con mèo thuộc tập hợp nào? Có thuộc tập hợp Đồ vật không?
 
-<details><summary>Xem đáp án</summary>Vì mất Wi-Fi thì lệnh Dừng từ Pi không tới được xe; nếu không tự dừng, xe sẽ chạy mãi và có thể rơi khỏi bàn.</details>
+<details><summary>Xem đáp án</summary>Con mèo thuộc tập hợp Con vật, không thuộc tập hợp Đồ vật.</details>
 <!-- /giai-thich -->
 
+### 7.4. Hóa · Cấu tạo nguyên tử
 
+Học sinh xây lần lượt ba nguyên tử bằng cách kéo hạt vào mô hình:
 
-Trong công thức của Hình 4: PWM₀ là PWM lúc bắt đầu (60), PWM₁ là PWM tối đa (160), T là thời gian tăng tốc (8 s), t là thời gian từ lúc bấm Bắt đầu.
+| Nguyên tử | Proton (đỏ, +) | Neutron (xám, 0) | Electron (xanh, −) |
+|---|---|---|---|
+| Hiđro (H) | 1 | 0 | 1 |
+| Heli (He) | 2 | 2 | 2 |
+| Liti (Li) | 3 | 4 | 3 (2 ở lớp trong, 1 ở lớp ngoài) |
 
-![Hình 5. Lưu đồ nhận số đo vận tốc trên Raspberry Pi](so-do/hinh-5-luu-do-bai-3-nhan-so-do-van-toc.png)
+- Proton và neutron kéo vào **hạt nhân** ở giữa; electron kéo ra **lớp vỏ**. Máy xác định chỗ thả theo khoảng cách tới tâm nguyên tử.
+- Thả đúng chỗ: hạt dính vào mô hình, loa đọc “Đúng rồi! Ở trong hạt nhân.” hoặc “… Ở lớp vỏ.” Thả sai chỗ: loa nhắc, ví dụ “Chưa đúng. Electron ở lớp vỏ, bên ngoài.” Thả thừa: “Đủ hạt này rồi.”
+- Bảng bên phải đếm từng loại hạt (ví dụ Proton 2 / 3). Đủ hạt: loa khen và đọc kết luận **“Số proton bằng số electron, nên nguyên tử không mang điện.”**
+- Lớp vỏ thứ nhất chứa tối đa 2 electron, nên Liti cần lớp vỏ thứ hai.
+- Chạm vào hạt mẫu để nghe tên và điện tích. Nút 🔊 đọc lại đề, **↺ Làm lại**, **Nguyên tử tiếp ▶**; các thẻ 1 · Hiđro, 2 · Heli, 3 · Liti để chọn thẳng.
 
-*Hình 5. Lưu đồ nhận số đo vận tốc trên Raspberry Pi*
+![Hình 8. Lưu đồ bài Cấu tạo nguyên tử](so-do/hinh-8-luu-do-nguyen-tu.png)
 
-<!-- giai-thich:speedLesson -->
-**Giải thích cho học sinh.** Đây là việc ứng dụng trên Pi làm ở Bài 3 để nhận số đo từ xe và hiện lên bảng.
+*Hình 8. Lưu đồ bài Cấu tạo nguyên tử*
 
-1. Chọn IP của xe (đã điền sẵn 192.168.137.35) và kết nối. Pi hỏi trạng thái xe và **đăng ký nhận tin nhanh** qua UDP.
-2. Nếu xe không trả lời đúng, báo lỗi và quay lại cho nhập IP. Nếu đúng, ghi nhớ số thứ tự n của số đo mới nhất.
-3. Bấm **Bắt đầu**: Pi gửi lệnh cho xe chạy.
-4. Pi chờ: hoặc xe gửi tin nhanh (gói UDP) khi vừa qua vạch, hoặc hết 300 ms.
-5. Mỗi số đo có **số thứ tự** như số trang sách. Nếu gói vừa nhận đúng là số n + 1 (số tiếp theo), thêm ngay vào bảng. Nếu không có gói, hoặc bị nhảy số (mất một gói), Pi hỏi lại xe “cho tôi các số đo sau số n” để lấy bù.
-6. Thêm dòng vào bảng và đồ thị v(t), cập nhật n. Lặp lại tới khi xe dừng.
+<!-- giai-thich:atom -->
+**Giải thích cho học sinh.** Mỗi lần em thả một hạt vào mô hình, máy làm theo lưu đồ này.
 
-**Liên hệ Vật lý.** Mỗi dòng của bảng là một điểm trên **đồ thị vận tốc theo thời gian v(t)**. Nếu các điểm nằm gần một đường thẳng đi lên, xe đang chuyển động **nhanh dần đều**.
+1. Máy xem em thả hạt ở đâu: gần tâm là **hạt nhân**, xa hơn là **lớp vỏ**.
+2. Proton, neutron phải ở hạt nhân; electron phải ở lớp vỏ. Thả sai chỗ: loa nhắc, hạt quay về.
+3. Đủ loại hạt đó rồi mà vẫn thả thêm: loa nói “Đủ hạt này rồi”.
+4. Thả đúng: hạt gắn vào mô hình. Đủ cả ba loại hạt: loa khen và đọc kết luận. Còn nguyên tử chưa xây thì sang nguyên tử tiếp theo (điểm nối B).
 
-**Thử trả lời.** Pi đã có số đo số 6, rồi nhận được gói số 8. Pi làm gì?
+**Liên hệ Hóa học.** Proton mang điện dương, electron mang điện âm, neutron không mang điện. Nguyên tử có số proton bằng số electron nên **không mang điện**.
 
-<details><summary>Xem đáp án</summary>Gói số 8 không liền sau số 6 (thiếu số 7), nên Pi bỏ qua gói đó và hỏi xe các số đo sau số 6; xe gửi lại cả số 7 và số 8.</details>
+**Thử trả lời.** Nguyên tử Heli có 2 proton. Cần bao nhiêu electron?
+
+<details><summary>Xem đáp án</summary>2 electron, vì số electron bằng số proton.</details>
 <!-- /giai-thich -->
-
-
 
 ---
 
@@ -628,14 +586,12 @@ Trong công thức của Hình 4: PWM₀ là PWM lúc bắt đầu (60), PWM₁ 
 2. Ứng dụng tự chạy. Nếu thiết bị là Raspberry Pi, bật chế độ đồ họa rút gọn để chạy mượt hơn.
 3. Trang chủ hiện ra với các bài học.
 4. Ứng dụng thử mở cổng của cảm biến lực. Chưa được (chưa cắm cảm biến) thì chờ 3 giây rồi thử lại, cứ thế cho tới khi kết nối được.
-5. Kết nối xong thì bắt đầu nhận dữ liệu lực cho Bài 2.
+5. Kết nối xong thì bắt đầu nhận dữ liệu lực cho Game 2.
 
 **Thử trả lời.** Nếu cắm cảm biến lực sau khi ứng dụng đã mở 1 phút, ứng dụng có nhận được không?
 
 <details><summary>Xem đáp án</summary>Có. Ứng dụng thử kết nối lại mỗi 3 giây, nên sẽ tự nhận khi cảm biến được cắm vào.</details>
 <!-- /giai-thich -->
-
-
 
 Khi cấp nguồn:
 
@@ -655,26 +611,13 @@ Cấu hình đang áp dụng trên Pi:
 
 Tắt hẳn ứng dụng: chạm biểu tượng thoát nếu có, hoặc qua SSH chạy `pkill -f teach-physics/node_modules/electron`. Khởi động lại Pi thì ứng dụng tự mở lại. Khi mở lại ứng dụng bằng tay qua SSH, kiểm tra không còn bản cũ chạy song song: `pgrep -fa 'dist/electron \.'` chỉ được ra một dòng.
 
-### Mạng Wi-Fi khi sử dụng
+Cách dùng hằng ngày không cần Wi-Fi hay Internet: cảm biến lực và micro cắm USB vào Pi, nhận dạng giọng nói chạy ngay trên Pi. Chỉ cần mạng khi cập nhật mã nguồn từ laptop (mục 9.3). Laptop có thể nối thẳng với Pi bằng dây LAN: hai máy tự nhận địa chỉ link-local, SSH vào Pi bằng tên `<tên-máy>.local` (xem bằng lệnh `hostname` trên Pi) hoặc địa chỉ IPv6 `fe80::…` của Pi.
 
-| Thiết bị | Mạng | Địa chỉ IP (26/11/2026) |
-|---|---|---|
-| Điểm phát Wi-Fi | `iot` | 192.168.137.1 |
-| Raspberry Pi | `iot` | 192.168.137.218 |
-| Xe ESP32 (2) | `iot` | 192.168.137.35 |
-| Laptop (khi cần cập nhật hoặc đọc log) | `iot` | do điểm phát cấp |
+Trình tự một buổi học:
 
-Các địa chỉ do điểm phát cấp tự động (DHCP) nên có thể đổi khi đổi điểm phát. Cách tìm lại:
-
-- IP của xe: dòng log "Wi-Fi: nhận IP …" trong Serial Monitor (cắm USB, 115200 baud) hoặc trang quản trị điểm phát.
-- IP của Pi: `hostname -I` trên Pi, hoặc trang quản trị điểm phát (Raspberry Pi có địa chỉ MAC bắt đầu bằng `b8:27:eb`).
-
-Trình tự một buổi học dùng xe:
-
-1. Bật điểm phát Wi-Fi `iot`, bật Pi, chờ ứng dụng mở.
-2. Bật nguồn xe, chờ khoảng 5 s để xe vào Wi-Fi.
-3. Trên Pi: **Bài 3 → 📶 Kết nối xe → Kết nối** (IP điền sẵn).
-4. Đặt cảm biến xe trên mặt bàn, trước vạch đầu tiên 3–5 cm. Bấm **▶ Bắt đầu**, chờ xe tự lăn, bấm **■ Dừng** khi xe qua hết các vạch.
+1. Cắm cảm biến lực và micro vào Pi, bật Pi, chờ ứng dụng mở (khoảng 1 phút).
+2. Trang chủ hiện ba môn. Nút **Cảm biến lực** ở góc trên chuyển sang “đã nối” khi Pi nhận được cảm biến.
+3. Chọn bài, nghe hướng dẫn, bấm **Bắt đầu ▶**.
 
 ---
 
@@ -696,6 +639,29 @@ npm run smoke      # kiểm thử nhanh giao diện
 
 Xem các bước chi tiết trong [README.md](../README.md#cài-trên-raspberry-pi-3b-hoặc-4): cài Node.js và thư viện hệ thống, chép mã nguồn, chạy `npm install` **trên Pi** (không chép `node_modules` từ Windows), rồi chép `deploy/vat-ly-tuong-tac.desktop` vào `~/.config/autostart/` và sửa đường dẫn.
 
+### 9.2.1. Cài micro trả lời bằng giọng nói (Game 1)
+
+Cắm micro USB vào Pi rồi chạy một lần (Pi cần có Internet):
+
+```bash
+cd /home/pap/Desktop/teach-physics
+bash speech/setup-pi.sh     # cài arecord, vosk (trong speech/.venv) và tải mô hình vào speech/model
+```
+
+Script tự sửa `libvosk.so` bằng `fix_execstack.py`: Raspberry Pi OS Trixie từ chối nạp thư viện có cờ *executable stack*, báo lỗi `cannot enable executable stack`.
+
+**Pi không có Internet.** Trên laptop tải sẵn gói cho Pi (Python 3.13, `armv7l`) rồi chép sang:
+
+```bash
+pip download vosk --dest pi-wheels --only-binary=:all: --platform linux_armv7l --python-version 3.13 --extra-index-url https://www.piwheels.org/simple
+```
+
+Chép thư mục `pi-wheels` và mô hình đã giải nén (`speech/model`) lên Pi, rồi chạy `WHEELS=/đường/dẫn/pi-wheels bash speech/setup-pi.sh`.
+
+Micro được tự tìm (mục 3.3). Kiểm tra micro: `arecord -l` phải liệt kê card USB. Thư mục `speech/model` và `speech/.venv` không có trên GitHub, mỗi máy tự cài.
+
+Thử nhanh không cần mở ứng dụng: chạy lệnh mà script in ra ở cuối, nói “đáp án bê”, màn hình sẽ in `{"type": "final", "text": "đáp án bê", ...}`.
+
 ### 9.3. Chuyển code từ laptop lên Raspberry Pi
 
 Chọn cách theo vị trí của laptop:
@@ -709,9 +675,9 @@ Chọn cách theo vị trí của laptop:
 Nguyên tắc chung cho mọi cách:
 
 1. Kiểm tra trên laptop trước khi chép: `npm run check`.
-2. Chỉ chép mã nguồn và tài nguyên: `src/`, `scripts/`, `package.json`, `package-lock.json`. Thư mục dự án trên Pi là `/home/pap/Desktop/teach-physics`.
+2. Chỉ chép mã nguồn và tài nguyên: `src/`, `scripts/`, `speech/*.py`, `speech/*.sh`, `package.json`, `package-lock.json`. Thư mục dự án trên Pi là `/home/pap/Desktop/teach-physics`.
 3. **Không chép `node_modules/`.** Thư mục này trên laptop chứa Electron bản Windows, chép sang Pi sẽ gây lỗi `EACCES` khi chạy. Không cần chép `.git/`, `arduino/`, `touch-esp32/` (firmware được nạp từ laptop qua cáp USB).
-4. Giữ nguyên cấu trúc thư mục: `src/renderer/lessons/speed.js` trên laptop phải nằm đúng `/home/pap/Desktop/teach-physics/src/renderer/lessons/speed.js` trên Pi.
+4. Giữ nguyên cấu trúc thư mục: `src/renderer/lessons/newton.js` trên laptop phải nằm đúng `/home/pap/Desktop/teach-physics/src/renderer/lessons/newton.js` trên Pi.
 5. Sao lưu bản đang chạy trên Pi trước khi ghi đè.
 6. Nếu phần `dependencies` trong `package.json` thay đổi, chạy `npm install` trên Pi (cần Internet, mất vài phút trên Pi 3).
 7. Ứng dụng chỉ đọc file lúc khởi động. Sau khi chép, khởi động lại Pi (`sudo reboot`, nhập mật khẩu của user `pap`); ứng dụng tự mở lại sau khoảng 1 phút.
@@ -719,7 +685,7 @@ Nguyên tắc chung cho mọi cách:
 Cách nhanh bằng dòng lệnh, từ PowerShell trên laptop đã cài PuTTY:
 
 ```powershell
-pscp src\renderer\lessons\speed.js pap@<ip-pi>:/home/pap/Desktop/teach-physics/src/renderer/lessons/
+pscp src\renderer\lessons\newton.js pap@<ip-pi>:/home/pap/Desktop/teach-physics/src/renderer/lessons/
 ```
 
 ### 9.4. Chuyển code bằng WinSCP
@@ -764,7 +730,7 @@ Hai mã trùng nhau thì chọn **Accept**. Về sau, nếu WinSCP báo khóa th
 | Mode | Synchronize files |
 | Synchronize options | Bật **Preview changes**; tắt **Delete files** |
 | Comparison criteria | Modification time, File size |
-| Transfer settings → File mask | `\| node_modules/; .git/; arduino/; touch-esp32/` |
+| Transfer settings → File mask | `\| node_modules/; .git/; arduino/; touch-esp32/; speech/.venv/; speech/vosk*/` |
 
 Mặt nạ `| ...` loại các thư mục đó khỏi việc đồng bộ. Xem danh sách file sẽ chép trong cửa sổ Preview, bỏ chọn file không muốn chép, rồi nhấn **OK**.
 
@@ -836,29 +802,26 @@ rpi-connect off
 
 Với sửa đổi nhỏ trong một file văn bản, có thể dùng **Screen sharing**: thoát ứng dụng toàn màn hình, mở file bằng trình soạn thảo trên Pi, rồi dùng nút **Paste to remote** để dán nội dung đã sao chép trên laptop. Cách này không dùng được cho file MP3 hay hình ảnh.
 
-### 9.6. Nạp firmware ESP32
+### 9.6. Nạp firmware cảm biến lực
 
 1. Cài Arduino IDE và board **esp32 by Espressif Systems** (đã thử với bản 3.3.10).
-2. Với xe: tạo `robot_config.h` như mục 3.3. Đổi tên Wi-Fi hoặc mật khẩu cũng sửa ở file này rồi nạp lại.
-3. Chọn board **ESP32 Dev Module**, chọn cổng COM của xe, nạp sketch.
-4. Mở Serial Monitor 115200 baud: xe in log khởi động, trong đó có dòng "Wi-Fi: nhận IP …"; cảm biến lực in các dòng `value:...N`.
+2. Mở `touch-esp32/fsr402_uart/fsr402_uart.ino`, chọn board **ESP32 Dev Module**, chọn cổng COM của ESP32, nạp sketch.
+3. Mở Serial Monitor 115200 baud: ESP32 in các dòng `value:...N`.
 
-Nạp bằng dòng lệnh (arduino-cli đi kèm Arduino IDE), trong thư mục `arduino/esp32_line_robot`:
+Nạp bằng dòng lệnh (arduino-cli đi kèm Arduino IDE), trong thư mục `touch-esp32/fsr402_uart`:
 
 ```bash
 arduino-cli compile --fqbn esp32:esp32:esp32 .
 arduino-cli upload  --fqbn esp32:esp32:esp32 -p COM17 .
 ```
 
-Nạp lại firmware không xóa ngưỡng cảm biến và thông số động cơ đã chỉnh qua web (lưu trong vùng NVS). Cấu hình cảm biến đã lưu tự bị bỏ qua nếu đổi chân hoặc kiểu đọc cảm biến trong `robot_config.h`.
-
-Khi viết thêm hàm trong file `.ino` có tham số kiểu tự định nghĩa (struct, enum), khai báo kiểu đó trong file header riêng (như `speed_event.h`). Arduino IDE tự sinh khai báo hàm lên đầu file, đứng trước kiểu nếu kiểu nằm trong `.ino`, gây lỗi "does not name a type".
+Firmware xe đo vận tốc (không còn dùng): xem [arduino/esp32_line_robot/README.md](../arduino/esp32_line_robot/README.md).
 
 ---
 
 ## 10. Bảo trì và mở rộng
 
-### 10.1. Thêm hoặc sửa câu hỏi Bài 1
+### 10.1. Thêm hoặc sửa câu hỏi Game 1
 
 1. Sửa [src/renderer/lessons/questions.js](../src/renderer/lessons/questions.js). Mỗi câu gồm `id` (không dấu, dùng làm tên file âm thanh), `text`, `answers`, `correct` (chỉ số đáp án đúng, bắt đầu từ 0), `explain`. Khi chữ hiển thị có ký hiệu mà giọng đọc dễ đọc sai, thêm `sayText`, `sayAnswers`, `sayExplain` (ví dụ `v = s / t` đọc thành "vê bằng ét chia tê").
 2. Trên máy tính có mạng, tạo giọng đọc:
@@ -874,67 +837,43 @@ Khi viết thêm hàm trong file `.ino` có tham số kiểu tự định nghĩa
 
 Nếu thiếu file MP3, ứng dụng thử giọng đọc của hệ điều hành; Raspberry Pi hiện không cài bộ đọc nào nên sẽ im lặng.
 
-### 10.2. Hiệu chuẩn cảm biến dò line
+### 10.2. Sửa lời loa đọc
 
-Không cần nạp lại firmware: mọi thông số chỉnh qua web và lưu vào flash.
+Mọi câu loa đọc nằm trong [src/renderer/voice-lines.js](../src/renderer/voice-lines.js), mỗi câu một mã:
 
-1. Mở `http://<ip-xe>/` trên điện thoại hoặc laptop cùng Wi-Fi, mở khung **Hiệu chuẩn cảm biến**.
-2. Đọc dòng **Cảm biến** khi đặt xe trên mặt bàn và khi đặt trên vạch băng đen. Đo **ngay trên đường chạy**, không nhấc xe; tốt nhất xem log lúc xe chạy thật (mục 10.4), vì giá trị lúc xe chạy mới là giá trị dùng để đo.
-3. Đặt **Ngưỡng** ở giữa hai giá trị, **Vùng đệm** khoảng 1/4 khoảng cách giữa hai giá trị, **Vạch đen cho giá trị**: *cao hơn ngưỡng* (với cảm biến hiện tại). Bấm **Lưu**.
+```js
+'g2-tot': 'Tốt lắm!',                                         // chữ hiển thị = lời đọc
+'hoa-ten-proton': { text: 'Proton mang điện dương.',          // chữ hiển thị
+                    say: 'Prô tôn. Mang điện dương.' },        // lời đọc
+```
 
-Hoặc gọi trực tiếp: `http://<ip-xe>/config?threshold=85&hysteresis=30&floor=1500&black=high`.
+1. Sửa câu (giữ nguyên mã). Viết ngắn, mỗi câu một ý. Khi tên riêng hoặc ký hiệu đọc sai, thêm `say` viết theo cách đọc: “Hi đờ rô”, “niu tơn”, “e lếch trôn”.
+2. Chạy `npm run voice -- --force` để tạo lại file MP3 (hoặc xóa đúng file `assets/voice/<mã>.mp3` rồi chạy `npm run voice`).
+3. Chép `voice-lines.js` và các file MP3 mới lên Pi.
 
-Số đo ngày 26/11/2026 và ngưỡng chọn:
+Mã bắt đầu bằng `chung-` dùng chung; `g1-`, `g2-`, `toan-`, `hoa-` thuộc từng bài; `so-0` … `so-60` là các con số.
 
-| Tình huống | ADC |
-|---|---|
-| Mặt bàn, lúc xe chạy | 16–30 |
-| Băng đen, lúc xe chạy (khi vào vạch) | 145–191 |
-| Xe đứng yên, bị nhấc lên, ở mép bàn | 400–4 095 |
-| **Ngưỡng chọn** | **85 ± 30** (đen > 115, trắng < 55), không thấy mặt sàn khi > 1 500 |
+### 10.3. Thêm bài học mới
 
-Lưu ý khi cảm biến cách mặt bàn khoảng 1 cm: mức ADC trôi theo ánh sáng phòng, độ nghiêng của xe và vị trí trên bàn (có lần mặt bàn đo được tới 215, băng đen chỉ 130). Khi đổi phòng học hoặc đổi bàn, kiểm tra lại ngưỡng. Nếu log báo nhiều lần "Bỏ qua vạch" hoặc "Ra khỏi vạch sau 9–16 ms", tín hiệu đang nhấp nháy ở mép băng keo: tăng vùng đệm.
+1. Tạo `src/renderer/lessons/<ten-bai>.js` theo mẫu các bài hiện có: hàm `mount()` dựng giao diện bằng `window.ui.lessonShell(...)` và trả về `{ cleanup, start }`. Kéo thả dùng `window.DragKit.attach(phần-tử, { onTap, onDrop })`; giọng đọc dùng `window.Voice.play(['mã-1', 'mã-2'])`.
+2. Thêm các câu loa đọc vào `voice-lines.js`, chạy `npm run voice`.
+3. Thêm thẻ `<script>` vào `index.html` và lệnh `node --check` vào `npm run check` trong `package.json`.
+4. Thêm bài vào `LESSONS` (tên, mô tả, biểu tượng, hướng dẫn gồm mã câu đọc) và vào danh sách `lessons` của môn tương ứng trong `SUBJECTS` ở `app.js`.
+5. Thêm phần kiểm thử vào `scripts/smoke-electron.js`.
+6. Nếu bài dùng thiết bị mới, thêm kênh IPC trong `main.js` và hàm tương ứng trong `preload.js`.
 
-### 10.3. Chỉnh tốc độ xe
+### 10.4. Kiểm thử nhanh
 
-Trên trang `http://<ip-xe>/`, khung **Tăng tốc của xe**: PWM lúc bắt đầu, PWM tối đa, thời gian tăng (ms). Bấm **Lưu**. Hoặc gọi `http://<ip-xe>/motor?pwm_min=60&pwm_max=160&accel_ms=8000`.
+`npm run smoke` mở ứng dụng ẩn, giả lập cảm biến và micro, rồi chơi thử cả 4 bài: Game 1 (gieo, đi tới cây, trả lời đúng), Game 2 (kéo sai rồi kéo đúng cả hai phần, kiểm tra nhãn NHANH/CHẬM), Tập hợp (kéo sai một hình, xếp đủ 12 hình), Nguyên tử (thả sai chỗ, xây Hiđro và Liti). Kết quả in ra dạng JSON; mục `errors` phải rỗng. Đặt biến `SMOKE_SHOTS=<thư mục>` để lưu ảnh chụp màn hình từng bài, `SMOKE_WIDTH`, `SMOKE_HEIGHT` để đổi cỡ cửa sổ (mặc định 1024 × 600, đúng màn hình 7 inch).
 
-- Xe chạy quá nhanh, khó đọc số: giảm PWM tối đa.
-- Xe đứng quá lâu mới lăn: tăng PWM lúc bắt đầu (động cơ thường cần khoảng 90–100 mới lăn) hoặc rút ngắn thời gian tăng.
-- PWM lúc bắt đầu 160 làm xe qua 7 vạch trong chưa tới 1 s (khoảng 0,6–1,6 m/s), quá nhanh để quan sát; mức 60 → 160 trong 8 s cho vận tốc khoảng 0,4–0,5 m/s ở những vạch đầu.
+### 10.5. Hình vẽ trong tài liệu
 
-### 10.4. Đọc log của xe qua Wi-Fi
+Cả 9 hình trong `docs/so-do/` được vẽ bằng [scripts/draw-diagrams.js](../scripts/draw-diagrams.js): mỗi hình khai báo các khối (bắt đầu/kết thúc, xử lý, nhập/xuất, rẽ nhánh, chương trình con, điểm nối) bằng tọa độ và các mũi tên nối giữa chúng. Quy ước: mũi tên đi thẳng hoặc gấp vuông góc, vào chính giữa cạnh của khối kế tiếp; Đ là nhánh đúng, S là nhánh sai. Khi giải thuật thay đổi, sửa hình tương ứng trong script rồi chạy:
 
-Không cần cắm dây UART. Firmware ghi mọi sự kiện vào bộ đệm 250 dòng trong RAM (đồng thời in ra Serial 115200 baud); log lúc khởi động, trước khi có Wi-Fi, vẫn được giữ.
-
-- `http://<ip-xe>/logs`: xem log trực tiếp, cập nhật mỗi giây; tạm dừng, ẩn/hiện chi tiết cảm biến, tải file log, khởi động lại ESP32. Dòng đầu trang tóm tắt IP, Wi-Fi, lý do khởi động, RAM và giá trị cảm biến.
-- `http://<ip-xe>/log` (văn bản), `/log.json?since=n` (JSON), `/diag` (chẩn đoán).
-
-Mức log: `I` thông tin, `W` cảnh báo, `E` lỗi, `D` chi tiết cảm biến. Những dòng hay dùng khi tìm lỗi:
-
-| Dòng log | Ý nghĩa |
-|---|---|
-| `Khởi động firmware …, lý do: sụt áp (brownout)` | ESP32 vừa khởi động lại vì nguồn yếu, thường do động cơ kéo sụt nguồn |
-| `Wi-Fi: mất kết nối, mã 201/202/15 …` | Sai tên mạng, sai mật khẩu hoặc ngoài vùng phủ sóng |
-| `Gửi ngay số đo vận tốc qua UDP tới …` | Pi đã đăng ký nhận UDP |
-| `Bắt đầu chạy (HTTP …): PWM …, cảm biến đang thấy …` | Lệnh Bắt đầu, kèm trạng thái cảm biến lúc xuất phát |
-| `Vạch N: t=…, Δt=…, v=…` | Một số đo vận tốc |
-| `Bỏ qua vạch: chỉ cách vạch trước … ms` | Một vạch bị đếm hai lần, đã được lọc |
-| `D Vào vạch / Ra khỏi vạch sau … ms, ADC=…` | Giá trị ADC ở mép vạch, dùng để chỉnh ngưỡng |
-| `Cảm biến không thấy mặt sàn trong … ms` | ADC > 1 500: xe bị nhấc lên hoặc ra ngoài mép bàn |
-| `Đang chạy / Đứng yên: … ADC a–b, nhiễu …` | Tóm tắt mỗi 2 s khi chạy, 15 s khi đứng yên: khoảng ADC nhỏ nhất–lớn nhất |
-| `Dừng xe: lệnh dừng / mất Wi-Fi. Đã qua N vạch …` | Lý do dừng và tổng kết lần chạy |
-
-### 10.5. Thêm bài học mới
-
-1. Tạo `src/renderer/lessons/<ten-bai>.js` theo mẫu các bài hiện có: một hàm `mount()` dựng giao diện bằng `window.ui.lessonShell(...)` và trả về hàm dọn dẹp (xóa timer, bỏ đăng ký sự kiện).
-2. Thêm thẻ `<script>` vào `index.html`.
-3. Thêm bài vào mảng `lessons` và `lessonGuides` trong `app.js`, rồi gọi `mount()` trong `openLesson()`.
-4. Nếu bài dùng thiết bị mới, thêm kênh IPC trong `main.js` và hàm tương ứng trong `preload.js`.
-
-### 10.6. Hình vẽ trong tài liệu
-
-Các hình trong `docs/so-do/` được vẽ theo quy ước lưu đồ: mũi tên đi thẳng hoặc gấp vuông góc, vào chính giữa cạnh của khối kế tiếp; Đ là nhánh đúng, S là nhánh sai. Khi giải thuật thay đổi, cần cập nhật hình tương ứng.
+```bash
+npm run diagrams                  # vẽ lại cả 9 hình
+npm run diagrams -- hinh-6        # chỉ vẽ lại Hình 6
+```
 
 ---
 
@@ -952,13 +891,15 @@ Kết quả đo ngày 24/11/2026:
 Đã làm để giảm tải:
 
 - Chế độ nhẹ (mục 6.3).
-- Bài 1 chỉ cập nhật đúng con số thay đổi mỗi giây, không vẽ lại cả bảng.
-- Bài 2 di chuyển xe bằng `transform` thay vì thay đổi bố cục.
+- Game 1 chỉ cập nhật đúng con số thay đổi mỗi giây, không vẽ lại cả bảng.
+- Game 2 di chuyển xe tải bằng `transform` thay vì thay đổi bố cục.
 - Tắt Bluetooth và Raspberry Pi Connect.
 
 Việc cần làm: **dùng nguồn 5 V – 2,5 A chính hãng và cáp micro-USB ngắn, lõi dày**. Kiểm tra bằng lệnh `vcgencmd get_throttled`: kết quả đúng phải là `throttled=0x0`.
 
 Có thể giảm thêm khoảng 80 MB RAM bằng cách cho autostart chạy thẳng file Electron thay vì qua `npm start`.
+
+Bộ nhận giọng nói (Vosk) dùng thêm khoảng 96 MB RAM khi đã nạp mô hình; chỉ chạy từ lúc vào Game 1.
 
 ---
 
@@ -967,18 +908,18 @@ Có thể giảm thêm khoảng 80 MB RAM bằng cách cho autostart chạy th�
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | Biểu tượng tia sét vàng, cảnh báo "Low voltage" | Nguồn hoặc cáp yếu | Thay nguồn 5 V – 2,5 A và cáp tốt |
+| Pi tự khởi động lại khi cắm thiết bị USB | Sụt áp khi thiết bị mới hút dòng | Dùng nguồn tốt; cắm micro, cảm biến trước khi bật Pi |
 | Ứng dụng giật | Thiếu điện áp; nhiều chương trình chạy nền | Kiểm tra `vcgencmd get_throttled`; tắt chương trình thừa |
-| Không có giọng đọc câu hỏi | Thiếu file MP3 hoặc loa sai ngõ ra | Kiểm tra `assets/voice/`; thử phát bài hát Bài 1; chọn ngõ ra âm thanh trên thanh tác vụ |
-| Bài 2 không nhận lực | Cổng không phải `/dev/ttyUSB0` hoặc cáp lỏng | Nút trạng thái cảm biến trên trang chủ để chọn cổng; kiểm tra `ls /dev/ttyUSB* /dev/ttyACM*` |
+| Không có giọng đọc | Thiếu file MP3 hoặc loa sai ngõ ra | Kiểm tra `assets/voice/`; thử phát bài hát Game 1; chọn ngõ ra âm thanh trên thanh tác vụ (`wpctl status`, `wpctl set-default <số>`) |
+| Loa đọc câu khác với chữ trên màn hình | Đã sửa `voice-lines.js` nhưng chưa tạo lại MP3 | `npm run voice -- --force`, chép MP3 mới lên Pi |
+| Game 2 không nhận lực | Cổng không phải `/dev/ttyUSB0` hoặc cáp lỏng | Nút **Cảm biến lực** trên trang chủ để chọn cổng; kiểm tra `ls /dev/ttyUSB* /dev/ttyACM*`. Vẫn dạy được bằng thanh trượt **Thử** |
 | Lực nhảy hoặc không về 0 | Cảm biến FSR lệch | Chỉnh `ADC_ZERO`, `ADC_SATURATION` trong firmware |
-| Không kết nối được xe | Xe chưa bật hoặc chưa vào Wi-Fi; xe và Pi khác mạng; sai IP | Bật xe, chờ 5 s; Pi và xe cùng mạng `iot`; xem IP trong Serial Monitor; mở `http://<ip-xe>/` trên laptop để thử |
-| Không gõ được IP trên Pi | Màn hình cảm ứng không có bàn phím | Dùng bàn phím số trong hộp thoại Kết nối xe; nút **Mặc định** điền `192.168.137.35` |
-| Xe chạy nhưng không có số đo | Ngưỡng cảm biến sai; xe chưa kịp lăn đã bấm Dừng | Đọc log (mục 10.4); hiệu chuẩn (mục 10.2); ở PWM thấp chờ 1–3 s cho xe lăn |
-| Vận tốc nhảy lung tung (ví dụ 0,6 → 1,5 → 0,7 m/s) | Một vạch bị đếm hai lần do tín hiệu nhấp nháy ở mép băng keo; xe quá nhanh | Tăng vùng đệm, giảm tốc (mục 10.2, 10.3) |
-| Log báo "không thấy mặt sàn" liên tục | Xe đang bị nhấc lên; cảm biến lỏng dây | Đặt xe xuống bàn; kiểm tra dây A0 → GPIO34, VCC, GND |
-| Xe dừng giữa chừng | Mất Wi-Fi (xe tự dừng để an toàn) | Xem `stop_reason` trong `/status` hoặc dòng "Dừng xe" trong log; đặt điểm phát gần đường chạy |
-| Xe chạy hoài không dừng | Xe chỉ dừng khi bấm Dừng | Bấm **■ Dừng** trên Pi hoặc trang web của xe |
-| Bảng vận tốc chỉ cập nhật chậm (khoảng 0,3 s) | Gói UDP bị chặn | Laptop Windows: cho phép `electron.exe` qua tường lửa; vẫn dùng được nhờ cơ chế hỏi định kỳ |
+| Học sinh kéo mãi không được nhận | Kéo dưới 5 N, hoặc kéo nhẹ ở bước cần kéo mạnh | Xem số trên thanh **Cảm biến lực** khi kéo; vạch 30 N là ranh giới nhẹ/mạnh |
+| Nút 🎤 báo "Micro chưa sẵn sàng" | Chưa chạy `setup-pi.sh`; thiếu mô hình; micro chưa cắm | Chạy `bash speech/setup-pi.sh`; kiểm tra `arecord -l`; vẫn trả lời được bằng cách chạm |
+| `cannot enable executable stack` khi nạp Vosk | glibc của Trixie | `speech/.venv/bin/python speech/fix_execstack.py speech/.venv/lib/python3*/site-packages/vosk/libvosk.so` |
+| Micro không nghe được gì | Thu nhầm card; âm lượng micro thấp | Thu thử 5 s: `arecord -D plughw:CARD=<tên>,DEV=0 -f S16_LE -r 16000 -c 1 -d 5 thu.wav`, phát lại bằng `aplay thu.wav`; chỉnh mức thu bằng `alsamixer` (F4); đặt `STT_DEVICE` |
+| Máy tự chọn đáp án khi loa đang đọc | Tiếng loa lọt vào micro | Đặt micro xa loa, giảm âm lượng loa; máy đã tắt micro khi loa đọc (mục 3.3) |
+| Máy hay báo "chưa rõ" | Học sinh nói quá ngắn ("a"), ồn | Nhắc nói "Đáp án A / Bê / Xê"; đưa micro gần học sinh |
 | Trên Pi có hai bản ứng dụng chạy cùng lúc | Mở lại ứng dụng qua SSH khi bản cũ chưa thoát | `pgrep -fa 'dist/electron \.'`, tắt bản cũ, hoặc khởi động lại Pi |
 | Ứng dụng không tự mở khi bật Pi | File autostart sai đường dẫn | Kiểm tra `~/.config/autostart/vat-ly-tuong-tac.desktop` |
 
@@ -986,19 +927,18 @@ Có thể giảm thêm khoảng 80 MB RAM bằng cách cho autostart chạy th�
 
 ## 13. Tình trạng hiện tại
 
-Tính đến ngày 26/11/2026:
+Tính đến ngày 03/12/2026:
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Bài 1: dừng ở Hội chợ, câu hỏi không lặp, giọng đọc, màn kết quả | Đã chạy trên Pi |
-| Chế độ nhẹ, tối ưu Bài 1 và Bài 2 | Đã chạy trên Pi |
-| Tự khởi động, tắt Bluetooth và Raspberry Pi Connect | Đã áp dụng và kiểm tra sau khi khởi động lại |
-| Firmware xe: đo theo từng vạch, log qua Wi-Fi, gửi UDP, tăng tốc đều, chỉ dừng khi bấm Dừng | Đã nạp vào ESP32, chạy thử trên đường vạch: vận tốc tăng đều 0,375 → 0,435 → 0,476 m/s |
-| Ngưỡng cảm biến 85 ± 30, động cơ 60 → 160 trong 8 s | Đã lưu trong flash của xe và làm mặc định trong `robot_config.h` |
-| Bài 3: nhận UDP, hiển thị m/s theo từng vạch, IP mặc định, bàn phím số | Đã chép lên Pi (192.168.137.218) và mở lại ứng dụng; đã thử kết nối xe thật từ laptop. Chưa chạy thử xe thật từ Pi vì lúc cập nhật xe đang tắt |
-| Nguồn điện Pi | Từng báo thiếu điện áp kể từ lúc bật; nên dùng nguồn 5 V – 2,5 A chính hãng |
-| `robot_config.h` của xe | Không đưa lên Git (chứa mật khẩu Wi-Fi); mẫu cấu hình ở mục 3.3 |
-| Hướng dẫn trong ứng dụng của Bài 3 | Đã cập nhật trong `src/renderer/app.js` cho cả chế độ mô phỏng và xe thật; **chưa chép file này lên Pi** (Pi đang tắt lúc cập nhật) |
+| Trang chủ ba môn, hướng dẫn có giọng đọc ở mọi bài | Xong trên laptop, `npm run smoke` chạy qua cả 4 bài |
+| Vật lý · Game 1 rút gọn (7 × 5 ô, 2 loại quả, bảng kết quả s, d, v) | Xong trên laptop |
+| Vật lý · Game 2 Lực và gia tốc | Xong trên laptop, thử bằng thanh trượt; chưa thử với cảm biến lực thật |
+| Toán · Tập hợp; Hóa · Cấu tạo nguyên tử | Xong trên laptop |
+| Trả lời bằng micro (Vosk) | Đã chạy trên Pi với ReSpeaker Lite: nhận "đáp án bê" độ tin cậy 1,0, dùng khoảng 96 MB RAM. Chuyển sang micro USB thường: đã sửa cách tìm micro, chưa thử trên Pi |
+| Bỏ Bài 3 (xe đo vận tốc) và Bài 2 cũ (lực ma sát) | Đã xóa khỏi ứng dụng |
+| Chép bản mới lên Pi | Chưa chép |
+| Nguồn điện Pi | Báo thiếu điện áp, Pi từng tự khởi động lại khi cắm thiết bị USB; nên dùng nguồn 5 V – 2,5 A chính hãng |
 
 ---
 
@@ -1019,21 +959,18 @@ Tính đến ngày 26/11/2026:
 
 | Ký hiệu | Ý nghĩa |
 |---|---|
-| N | Số vạch xe đã đi qua |
-| t₀, t₁ | Thời điểm qua vạch hiện tại, vạch trước |
-| Δt | Khoảng thời gian giữa hai vạch |
+| s, d | Quãng đường, độ dịch chuyển (m) |
+| t | Thời gian (s) |
 | v | Vận tốc (m/s) |
-| k | Bộ đếm mẫu cảm biến |
-| PWM₀, PWM₁ | PWM lúc bắt đầu, PWM tối đa của động cơ |
-| T | Thời gian tăng tốc từ PWM₀ lên PWM₁ |
-| seq, n | Số thứ tự số đo vận tốc; số thứ tự cuối cùng Pi đã nhận |
-| F, F₁, F₂ | Lực đo được, lực sau bộ lọc, lực gửi lên Pi |
-| s, d | Quãng đường, độ dịch chuyển |
+| F, Fmax | Lực kéo, lực lớn nhất trong một lần kéo (N) |
+| F₁, F₂ | Lực sau bộ lọc, lực gửi lên Pi (firmware cảm biến lực) |
+| m | Khối lượng xe (kg) |
+| a | Gia tốc (m/s²) |
 
 ### 14.3. Tài liệu liên quan
 
 - [README.md](../README.md): giới thiệu và cài đặt.
 - [docs/CAM-BIEN.md](CAM-BIEN.md): giao thức và hiệu chuẩn cảm biến (bản đầu).
 - [docs/TAI-SAN-HINH-ANH.md](TAI-SAN-HINH-ANH.md): nguồn và giấy phép hình nhân vật.
-- [arduino/esp32_line_robot/README.md](../arduino/esp32_line_robot/README.md): firmware xe.
 - [touch-esp32/README.md](../touch-esp32/README.md): firmware cảm biến lực.
+- [arduino/esp32_line_robot/README.md](../arduino/esp32_line_robot/README.md): firmware xe đo vận tốc (không còn dùng).

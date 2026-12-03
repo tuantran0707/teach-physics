@@ -1,88 +1,16 @@
 const { app, BrowserWindow, ipcMain, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
-const { execFile } = require('node:child_process');
-const dgram = require('node:dgram');
+const { execFile, spawn } = require('node:child_process');
 
 let mainWindow;
 let serialPort;
 let serialBuffer = '';
 let serialConnecting = false;
 let reconnectTimer;
-let esp32BaseUrl = '';
 const DEFAULT_FORCE_PORT = '/dev/ttyUSB0';
 const SERIAL_BAUD_RATE = 115200;
 const RECONNECT_DELAY_MS = 3000;
-const ESP32_TIMEOUT_MS = 4000;
-// Xe gửi gói UDP tới cổng này ngay khi đo được vận tốc tại một vạch (không phải chờ Pi hỏi).
-const ESP32_PUSH_PORT = 4210;
-let pushSocket = null;
-
-function esp32Host() {
-  return esp32BaseUrl ? new URL(esp32BaseUrl).hostname : '';
-}
-
-function startEsp32Push() {
-  if (pushSocket) return;
-  const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
-  socket.on('message', (message, remote) => {
-    const host = esp32Host();
-    // Chỉ nhận gói từ đúng xe đang kết nối (khi kết nối bằng địa chỉ IP).
-    if (!host || (/^\d+\.\d+\.\d+\.\d+$/.test(host) && remote.address !== host)) return;
-    let data;
-    try {
-      data = JSON.parse(message.toString('utf8'));
-    } catch {
-      return;
-    }
-    if (data?.type === 'speed_event') mainWindow?.webContents.send('esp32:event', data);
-  });
-  socket.on('error', (error) => {
-    console.warn(`Không mở được cổng UDP ${ESP32_PUSH_PORT}: ${error.message}. Dùng chế độ hỏi định kỳ.`);
-    stopEsp32Push();
-  });
-  socket.bind(ESP32_PUSH_PORT);
-  pushSocket = socket;
-}
-
-function stopEsp32Push() {
-  if (!pushSocket) return;
-  try { pushSocket.close(); } catch { /* đã đóng */ }
-  pushSocket = null;
-}
-
-function normalizeEsp32Address(input) {
-  const raw = String(input || '').trim();
-  if (!raw) throw new Error('Vui lòng nhập IP của xe ESP32');
-  const url = new URL(/^https?:\/\//i.test(raw) ? raw : `http://${raw}`);
-  const parts = url.hostname.split('.').map(Number);
-  const isIpv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(url.hostname) && parts.every((part) => part <= 255);
-  const isPrivate = isIpv4 && (parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) || (parts[0] === 192 && parts[1] === 168) || (parts[0] === 169 && parts[1] === 254));
-  const isLocalName = /^[a-z0-9-]+\.local$/i.test(url.hostname);
-  if (url.protocol !== 'http:' || (!isPrivate && !isLocalName) || url.username || url.password) {
-    throw new Error('Hãy nhập IP nội bộ của ESP32, ví dụ 192.168.1.50');
-  }
-  return `${url.protocol}//${url.host}`;
-}
-
-async function requestEsp32(pathname, method = 'GET') {
-  if (!esp32BaseUrl) throw new Error('Xe ESP32 chưa kết nối');
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), ESP32_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${esp32BaseUrl}${pathname}`, { method, cache: 'no-store', signal: controller.signal });
-    // /status có thể kèm tới 64 lần đo (~120 byte/lần) nên cho phép tới 16 KB.
-    const body = (await response.text()).slice(0, 16384);
-    if (!response.ok) throw new Error(`ESP32 trả về HTTP ${response.status}`);
-    return body;
-  } catch (error) {
-    if (error.name === 'AbortError') throw new Error('ESP32 không phản hồi trong 4 giây');
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 function configureLinuxSerial(serialPath, baudRate) {
   return new Promise((resolve, reject) => {
     execFile('stty', ['-F', serialPath, String(baudRate), 'cs8', '-cstopb', '-parenb', '-ixon', '-ixoff', 'raw', '-echo'], (error) => {
@@ -181,7 +109,9 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      additionalArguments: liteMode ? ['--physics-lite'] : []
+      additionalArguments: liteMode ? ['--physics-lite'] : [],
+      // Lời hướng dẫn được đọc ngay khi mở trang, không phải chờ học sinh chạm màn hình trước.
+      autoplayPolicy: 'no-user-gesture-required'
     }
   });
 
@@ -241,43 +171,96 @@ ipcMain.handle('serial:disconnect', async () => {
   await closeSerialPort();
   return { ok: true };
 });
-ipcMain.handle('esp32:connect', async (_event, address) => {
+// ---------------------------------------------------------------- nhận giọng nói (Bài 1)
+// speech/stt_server.py dùng Vosk (offline) đọc micro USB; nói chuyện bằng JSON từng dòng.
+// Tiến trình chỉ được bật khi bài 1 cần tới micro lần đầu, sau đó giữ lại để khỏi nạp lại mô hình.
+const SPEECH_DIR = path.join(__dirname, '..', 'speech');
+const stt = { proc: null, ready: false, error: null, buffer: '' };
+
+function sttPython() {
+  if (process.env.STT_PYTHON) return process.env.STT_PYTHON;
+  const venv = process.platform === 'win32'
+    ? path.join(SPEECH_DIR, '.venv', 'Scripts', 'python.exe')
+    : path.join(SPEECH_DIR, '.venv', 'bin', 'python');
+  if (fs.existsSync(venv)) return venv;
+  return process.platform === 'win32' ? 'python' : 'python3';
+}
+
+function sendStt(message) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send('stt:event', message);
+}
+
+function sttStatus() {
+  return { running: Boolean(stt.proc), ready: stt.ready, error: stt.error };
+}
+
+function startStt() {
+  if (stt.proc) return sttStatus();
+  stt.ready = false;
+  stt.error = null;
+  stt.buffer = '';
+  let proc;
   try {
-    esp32BaseUrl = normalizeEsp32Address(address);
-    // udp=<cổng>: xe ghi nhớ IP của Pi để gửi ngay từng số đo.
-    const telemetry = JSON.parse(await requestEsp32(`/status?since=0&udp=${ESP32_PUSH_PORT}`));
-    if (telemetry?.type !== 'speed') throw new Error('Dữ liệu /status không hợp lệ');
-    startEsp32Push();
-    return { ok: true, address: esp32BaseUrl, telemetry };
+    proc = spawn(sttPython(), ['-u', path.join(SPEECH_DIR, 'stt_server.py')], {
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true
+    });
   } catch (error) {
-    esp32BaseUrl = '';
-    stopEsp32Push();
-    return { ok: false, error: error.message };
+    stt.error = { code: 'spawn', message: error.message };
+    return sttStatus();
   }
+  stt.proc = proc;
+  proc.stdout.setEncoding('utf8');
+  proc.stdout.on('data', (chunk) => {
+    stt.buffer += chunk;
+    const lines = stt.buffer.split('\n');
+    stt.buffer = lines.pop();
+    for (const line of lines) {
+      let message;
+      try { message = JSON.parse(line); } catch { continue; }
+      if (message.type === 'ready') stt.ready = true;
+      if (message.type === 'error' && !message.session) stt.error = { code: message.code, message: message.message };
+      sendStt(message);
+    }
+  });
+  proc.stderr.setEncoding('utf8');
+  proc.stderr.on('data', (text) => console.warn('[stt]', text.trim()));
+  proc.on('error', (error) => {
+    stt.error = { code: 'spawn', message: error.message };
+    sendStt({ type: 'error', code: 'spawn', message: error.message });
+  });
+  proc.on('exit', (code) => {
+    if (stt.proc !== proc) return;
+    stt.proc = null;
+    stt.ready = false;
+    if (!stt.error && code) stt.error = { code: 'exit', message: `stt_server thoát (mã ${code})` };
+    sendStt({ type: 'exit', code });
+  });
+  return sttStatus();
+}
+
+function writeStt(message) {
+  if (!stt.proc || !stt.proc.stdin.writable) return false;
+  stt.proc.stdin.write(`${JSON.stringify(message)}\n`);
+  return true;
+}
+
+function stopSttProcess() {
+  if (!stt.proc) return;
+  writeStt({ cmd: 'quit' });
+  const proc = stt.proc;
+  setTimeout(() => { if (proc.exitCode === null) proc.kill(); }, 1500).unref?.();
+}
+
+ipcMain.handle('stt:start', () => startStt());
+ipcMain.handle('stt:listen', (_event, options = {}) => {
+  const grammar = Array.isArray(options.grammar) ? options.grammar.filter((p) => typeof p === 'string').slice(0, 200) : [];
+  return { ok: writeStt({ cmd: 'listen', session: Number(options.session) || 0, grammar }) };
 });
-ipcMain.handle('esp32:status', async (_event, since) => {
-  try {
-    // since = số thứ tự lần đo cuối Pi đã nhận; ESP32 chỉ trả các lần đo mới hơn.
-    const sinceSeq = Number.isSafeInteger(since) && since > 0 ? since : 0;
-    return { ok: true, telemetry: JSON.parse(await requestEsp32(`/status?since=${sinceSeq}&udp=${ESP32_PUSH_PORT}`)) };
-  } catch (error) {
-    return { ok: false, error: error.message };
-  }
-});
-ipcMain.handle('esp32:command', async (_event, command) => {
-  if (!['start', 'stop', 'reset'].includes(command)) return { ok: false, error: 'Lệnh không hợp lệ' };
-  try {
-    await requestEsp32(`/${command}`, 'POST');
-    return { ok: true, command };
-  } catch (error) {
-    return { ok: false, error: error.message };
-  }
-});
-ipcMain.handle('esp32:disconnect', async () => {
-  esp32BaseUrl = '';
-  stopEsp32Push();
-  return { ok: true };
-});
+ipcMain.handle('stt:stop', () => ({ ok: writeStt({ cmd: 'stop' }) }));
+app.on('will-quit', stopSttProcess);
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => {

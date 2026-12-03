@@ -5,3 +5,10 @@ dist/
 user-data/
 
 arduino/esp32_line_robot/robot_config.h
+
+# Nhận giọng nói: mô hình Vosk và môi trường Python cài trên máy
+speech/model/
+speech/.venv/
+speech/__pycache__/
+speech/vosk/
+speech/vosk-*.dist-info/

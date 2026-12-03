@@ -12,14 +12,13 @@ contextBridge.exposeInMainWorld('physicsBridge', {
   listSerialPorts: () => ipcRenderer.invoke('serial:list'),
   connectSerial: (options) => ipcRenderer.invoke('serial:connect', options),
   disconnectSerial: () => ipcRenderer.invoke('serial:disconnect'),
-  connectEsp32: (address) => ipcRenderer.invoke('esp32:connect', address),
-  getEsp32Status: (since) => ipcRenderer.invoke('esp32:status', since),
-  sendEsp32Command: (command) => ipcRenderer.invoke('esp32:command', command),
-  disconnectEsp32: () => ipcRenderer.invoke('esp32:disconnect'),
-  onEsp32Event: (callback) => {
+  startSpeech: () => ipcRenderer.invoke('stt:start'),
+  listenSpeech: (options) => ipcRenderer.invoke('stt:listen', options),
+  stopSpeech: () => ipcRenderer.invoke('stt:stop'),
+  onSpeechEvent: (callback) => {
     const listener = (_event, data) => callback(data);
-    ipcRenderer.on('esp32:event', listener);
-    return () => ipcRenderer.removeListener('esp32:event', listener);
+    ipcRenderer.on('stt:event', listener);
+    return () => ipcRenderer.removeListener('stt:event', listener);
   },
   onSensorData: (callback) => {
     const listener = (_event, data) => callback(data);

@@ -1,4 +1,6 @@
-// Tạo file giọng đọc AI tiếng Việt cho các câu hỏi (src/renderer/assets/voice/*.mp3).
+// Tạo file giọng đọc AI tiếng Việt (src/renderer/assets/voice/*.mp3) cho:
+//   - câu hỏi Bài 1 (src/renderer/lessons/questions.js)
+//   - mọi câu đọc khác của các bài (src/renderer/voice-lines.js)
 // Dùng edge-tts (giọng neural của Microsoft) — cần Python và mạng LÚC TẠO; app chạy offline.
 //   py -3 -m pip install --user edge-tts      (chỉ cần một lần)
 //   npm run voice                              (tạo file còn thiếu)
@@ -9,6 +11,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 const { QUESTIONS, voiceClips } = require('../src/renderer/lessons/questions.js');
+const VoiceLines = require('../src/renderer/voice-lines.js');
 
 const OUT_DIR = path.join(__dirname, '..', 'src', 'renderer', 'assets', 'voice');
 const VOICE = process.env.VOICE || 'vi-VN-HoaiMyNeural';
@@ -17,7 +20,11 @@ const force = process.argv.includes('--force');
 const python = process.platform === 'win32' ? ['py', ['-3']] : ['python3', []];
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
-const clips = Object.assign({}, ...QUESTIONS.map(voiceClips));
+const clips = Object.assign(
+  {},
+  ...QUESTIONS.map(voiceClips),
+  Object.fromEntries(Object.keys(VoiceLines.LINES).map((id) => [id, VoiceLines.say(id)]))
+);
 const expected = new Set(Object.keys(clips).map((id) => `${id}.mp3`));
 let made = 0;
 const failed = [];
@@ -28,24 +35,24 @@ for (const [id, text] of Object.entries(clips)) {
   const textFile = path.join(os.tmpdir(), `voice-${id}.txt`);
   fs.writeFileSync(textFile, text, 'utf8');
   try {
-    try {
     // Dịch vụ thỉnh thoảng trả lỗi "No audio received" ngẫu nhiên → thử lại tối đa 8 lần.
     for (let attempt = 1; ; attempt++) {
       try {
         execFileSync(python[0], [...python[1], '-m', 'edge_tts', '--voice', VOICE, `--rate=${RATE}`, '--file', textFile, '--write-media', file], { stdio: 'pipe' });
         if (fs.statSync(file).size > 1000) break;
       } catch (error) {
-        if (attempt >= 8) fs.rmSync(file, { force: true });
-        if (attempt >= 8) throw new Error(`Không tạo được ${id}.mp3: ${String(error.stderr || error.message).trim().split('\n').pop()}`);
+        if (attempt >= 8) {
+          fs.rmSync(file, { force: true });
+          throw new Error(`Không tạo được ${id}.mp3: ${String(error.stderr || error.message).trim().split('\n').pop()}`);
+        }
       }
       fs.rmSync(file, { force: true });
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000 * attempt);
     }
-    } catch (error) {
-      console.log(`✗ ${error.message}`);
-      failed.push(id);
-      continue;
-    }
+  } catch (error) {
+    console.log(`✗ ${error.message}`);
+    failed.push(id);
+    continue;
   } finally {
     fs.rmSync(textFile, { force: true });
   }

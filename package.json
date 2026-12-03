@@ -1,15 +1,16 @@
 {
   "name": "vat-ly-tuong-tac",
   "version": "0.1.0",
-  "description": "Thiết bị học Vật lý tương tác cho Raspberry Pi 3B+/4",
+  "description": "Thiết bị học tương tác (Vật lý, Toán, Hóa) cho Raspberry Pi 3B+/4",
   "main": "src/main.js",
   "type": "commonjs",
   "scripts": {
     "start": "node scripts/start-electron.js",
     "dev": "node scripts/start-electron.js --dev",
-    "check": "node --check scripts/start-electron.js && node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/renderer/lessons/questions.js && node --check src/renderer/lessons/displacement.js && node --check src/renderer/lessons/force.js && node --check src/renderer/lessons/speed.js",
+    "check": "node --check scripts/start-electron.js && node --check src/main.js && node --check src/preload.js && node --check src/renderer/app.js && node --check src/renderer/voice-lines.js && node --check src/renderer/voice.js && node --check src/renderer/drag.js && node --check src/renderer/lessons/questions.js && node --check src/renderer/lessons/voice-answer.js && node --check src/renderer/lessons/displacement.js && node --check src/renderer/lessons/newton.js && node --check src/renderer/lessons/sets.js && node --check src/renderer/lessons/atom.js && node --check scripts/draw-diagrams.js",
     "smoke": "node scripts/start-electron.js scripts/smoke-electron.js",
-    "voice": "node scripts/generate-voice.js"
+    "voice": "node scripts/generate-voice.js",
+    "diagrams": "node scripts/start-electron.js scripts/draw-diagrams.js"
   },
   "dependencies": {
     "serialport": "^13.0.0"

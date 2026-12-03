@@ -6,57 +6,36 @@
   let sensorConnection = null;
   let lastSensorError = '';
 
-  const lessonGuides = {
+  // Bài học theo môn. Hướng dẫn chỉ ghi mã câu đọc (voice-lines.js): chữ hiện ra và giọng đọc là một.
+  const SUBJECTS = [
+    { id: 'vat-ly', name: 'Vật lý', icon: '🔭', color: 'cyan', lessons: ['displacement', 'newton'] },
+    { id: 'toan', name: 'Toán học', icon: '🔢', color: 'orange', lessons: ['sets'] },
+    { id: 'hoa', name: 'Hóa học', icon: '⚗️', color: 'green', lessons: ['atom'] }
+  ];
+  const LESSONS = {
     displacement: {
-      title: 'Thu hoạch và tới Hội chợ',
-      intro: 'Dẫn Sóc Nâu qua khu vườn, học cách phân biệt quãng đường và độ dịch chuyển trên từng chặng.',
-      steps: [
-        'Chọn đấu với máy hoặc hai học sinh trước khi bắt đầu lượt đầu tiên.',
-        'Gieo xúc xắc để biết số bước, rồi chọn hướng đi đủ đúng số bước đó.',
-        'Gặp trái cây, trả lời câu hỏi Vật lý để thu hoạch; tránh bùn, bụi gai và hố sâu.',
-        'Thu thập ít nhất 3 loại trái cây rồi đi tới Hội chợ để hoàn thành hành trình.'
-      ],
-      takeaway: 'Quãng đường là tổng độ dài đã đi; độ dịch chuyển phụ thuộc vị trí đầu và cuối. Bảng bên cạnh hiển thị thêm tốc độ và vận tốc trung bình.'
+      title: 'Khu vườn trên mây', subtitle: 'Quãng đường, độ dịch chuyển', icon: '🐿️',
+      guide: { title: 'Khu vườn trên mây', intro: 'g1-gioi-thieu', steps: ['g1-hd-1', 'g1-hd-2', 'g1-hd-3', 'g1-hd-4'], takeaway: 'g1-ghi-nho' },
+      mount: () => window.DisplacementLesson.mount()
     },
-    force: {
-      title: 'Khám phá lực ma sát',
-      intro: 'Thay đổi lực kéo và quan sát thời điểm xe đẩy bắt đầu chuyển động.',
-      steps: [
-        'Kéo thanh “Lực kéo từ cảm biến” hoặc dùng cảm biến lực đã kết nối.',
-        'Khi lực kéo không vượt quá 30 N, vật đứng yên vì lực ma sát cân bằng lực kéo.',
-        'Khi lực kéo lớn hơn 30 N, vật bắt đầu chuyển động.',
-        'Ẩn hoặc hiện các giá trị để tự dự đoán kết quả, rồi chọn “Đặt lại thí nghiệm” để thử lại.'
-      ],
-      takeaway: 'Quan sát mối quan hệ giữa lực kéo, ma sát nghỉ cực đại và trạng thái chuyển động của vật.'
+    newton: {
+      title: 'Lực và gia tốc', subtitle: 'Kéo xe tải · a = F / m', icon: '🚚',
+      guide: { title: 'Lực và gia tốc', intro: 'g2-gioi-thieu', steps: ['g2-hd-1', 'g2-hd-2', 'g2-hd-3'] },
+      mount: () => window.NewtonLesson.mount()
     },
-    speed: {
-      title: 'Theo dõi vận tốc của xe',
-      intro: 'Đo vận tốc của xe robot khi đi qua các vạch đen cách nhau 10 cm, hoặc xem một chuyến đi mô phỏng.',
-      steps: [
-        'Xe thật: bấm “📶 Kết nối xe”, IP đã điền sẵn (sửa bằng bàn phím số nếu cần), bấm “Kết nối”.',
-        'Đặt xe trên mặt bàn trước vạch đầu tiên, bấm “▶ Bắt đầu”. Xe chạy chậm rồi nhanh dần; bấm “■ Dừng” khi xe qua hết các vạch.',
-        'Mỗi khi xe chạm một vạch đen (từ vạch thứ 2), bảng thêm một dòng: Δt giữa hai vạch và v = 0,1 m ÷ Δt (m/s).',
-        'Chưa có xe: bấm “Bắt đầu chạy” để xem chuyến đi mô phỏng (km/h, mỗi giây một điểm). “Đặt lại” để xóa dữ liệu.'
-      ],
-      takeaway: 'Vận tốc tại mỗi vạch bằng quãng đường 10 cm chia cho thời gian đi giữa hai vạch; quan sát vận tốc tăng dần khi xe nhanh dần.'
+    sets: {
+      title: 'Tập hợp', subtitle: 'Kéo hình vào đúng nhóm', icon: '🌼',
+      guide: { title: 'Tập hợp', intro: 'toan-gioi-thieu', steps: ['toan-hd-1', 'toan-hd-2', 'toan-hd-3'] },
+      mount: () => window.SetsLesson.mount()
     },
-    future: {
-      title: 'Bài học mới',
-      intro: 'Đây là khu vực dành cho mô-đun Vật lý tiếp theo.',
-      steps: [
-        'Chọn “Bắt đầu” để xem trạng thái hiện tại của mô-đun.',
-        'Quay về trang chủ để chọn một bài học đang hoạt động.'
-      ],
-      takeaway: 'Các bài học hiện có: hành trình và độ dịch chuyển, lực ma sát, vận tốc theo thời gian.'
+    atom: {
+      title: 'Cấu tạo nguyên tử', subtitle: 'Xây nguyên tử', icon: '⚛️',
+      guide: { title: 'Cấu tạo nguyên tử', intro: 'hoa-gioi-thieu', steps: ['hoa-hd-1', 'hoa-hd-2', 'hoa-hd-3'] },
+      mount: () => window.AtomLesson.mount()
     }
   };
-
-  const lessons = [
-    { id: 'displacement', no: '01', title: 'Khu vườn trên mây', subtitle: 'Thu hoạch và tới Hội chợ', icon: '🐿️', color: 'cyan' },
-    { id: 'force', no: '02', title: 'Lực ma sát', subtitle: 'Kéo vật vượt ngưỡng', icon: '📦', color: 'orange' },
-    { id: 'speed', no: '03', title: 'Vận tốc', subtitle: 'Bảng điều khiển xe', icon: '🏎️', color: 'purple' },
-    { id: 'future', no: '04', title: 'Bài học mới', subtitle: 'Sẵn sàng mở rộng', icon: '⚗️', color: 'green' }
-  ];
+  const line = (id) => window.VoiceLines.text(id);
+  let lessonStart = null; // việc bài học làm khi học sinh đóng hướng dẫn lần đầu (ví dụ đọc bước 1)
 
   window.ui = {
     showToast(message, type = 'info') {
@@ -88,22 +67,43 @@
     overlay.className = 'guide-overlay';
     overlay.innerHTML = `
       <section class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-        <div class="guide-heading"><div><span class="guide-kicker">HƯỚNG DẪN BÀI HỌC</span><h2 id="guide-title">${activeGuide.title}</h2></div><button class="icon-btn" data-guide-close aria-label="Đóng hướng dẫn">×</button></div>
-        <p class="guide-intro">${activeGuide.intro}</p>
-        <ol class="guide-steps">${activeGuide.steps.map((step) => `<li>${step}</li>`).join('')}</ol>
-        <div class="guide-takeaway"><strong>Điều cần khám phá</strong><p>${activeGuide.takeaway}</p></div>
-        <button class="primary wide" data-guide-close>Bắt đầu</button>
+        <div class="guide-heading"><div><span class="guide-kicker">HƯỚNG DẪN</span><h2 id="guide-title">${activeGuide.title}</h2></div><button class="icon-btn" data-guide-voice aria-label="Nghe lại">🔊</button></div>
+        <p class="guide-intro">${line(activeGuide.intro)}</p>
+        <ol class="guide-steps">${activeGuide.steps.map((step) => `<li data-step="${step}">${line(step)}</li>`).join('')}</ol>
+        ${activeGuide.takeaway ? `<div class="guide-takeaway"><strong>Ghi nhớ</strong><p>${line(activeGuide.takeaway)}</p></div>` : ''}
+        <button class="primary wide guide-start" data-guide-close>Bắt đầu ▶</button>
       </section>`;
     document.body.appendChild(overlay);
-    const close = () => overlay.remove();
+    // Đọc lần lượt, tô sáng bước đang đọc.
+    let reading = 0;
+    const read = async () => {
+      const mine = ++reading;
+      for (const id of [activeGuide.intro, ...activeGuide.steps]) {
+        overlay.querySelectorAll('[data-step]').forEach((item) => item.classList.toggle('reading', item.dataset.step === id));
+        await window.Voice.play(id);
+        if (mine !== reading || !overlay.isConnected) return;
+      }
+      overlay.querySelectorAll('[data-step]').forEach((item) => item.classList.remove('reading'));
+    };
+    const close = () => {
+      reading += 1;
+      window.Voice.stop();
+      overlay.remove();
+      const start = lessonStart;
+      lessonStart = null;
+      start?.();
+    };
+    overlay.querySelector('[data-guide-voice]').addEventListener('click', read);
     overlay.querySelectorAll('[data-guide-close]').forEach((button) => button.addEventListener('click', close));
-    overlay.addEventListener('click', (event) => { if (event.target === overlay) close(); });
     overlay.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
     overlay.querySelector('[data-guide-close]').focus();
+    read();
   }
 
   function cleanup() {
     document.querySelector('.guide-overlay')?.remove();
+    lessonStart = null;
+    window.Voice.stop();
     if (typeof currentCleanup === 'function') currentCleanup();
     currentCleanup = null;
   }
@@ -115,50 +115,58 @@
       <main class="home">
         <header class="hero">
           <div>
-            <p class="eyebrow">PHÒNG THÍ NGHIỆM TƯƠNG TÁC</p>
-            <h1>Chạm để khám phá<br><span>Vật lý quanh ta</span></h1>
+            <p class="eyebrow">PHÒNG HỌC TƯƠNG TÁC</p>
+            <h1>Chạm để <span>học</span></h1>
           </div>
-          <button class="connection-pill" id="connection-button"><i></i><span>Chế độ mô phỏng</span> ⚙</button>
+          <button class="connection-pill" id="connection-button"><i></i><span>Cảm biến lực: chưa nối</span> ⚙</button>
         </header>
-        <section class="lesson-grid">
-          ${lessons.map((lesson) => `
-            <button class="lesson-card ${lesson.color}" data-lesson="${lesson.id}">
-              <span class="lesson-no">${lesson.no}</span>
-              <span class="lesson-icon">${lesson.icon}</span>
-              <span class="lesson-copy"><strong>${lesson.title}</strong><small>${lesson.subtitle}</small></span>
-              <span class="arrow">→</span>
-            </button>`).join('')}
+        <section class="subject-grid">
+          ${SUBJECTS.map((subject) => `
+            <div class="subject-column ${subject.color}">
+              <h2 class="subject-title"><span>${subject.icon}</span>${subject.name}</h2>
+              ${subject.lessons.map((id, index) => {
+                const lesson = LESSONS[id];
+                const no = subject.lessons.length > 1 ? `<span class="lesson-no">GAME ${index + 1}</span>` : '';
+                return `<button class="lesson-card ${subject.color}" data-lesson="${id}">${no}
+                  <span class="lesson-icon">${lesson.icon}</span>
+                  <span class="lesson-copy"><strong>${lesson.title}</strong><small>${lesson.subtitle}</small></span>
+                </button>`;
+              }).join('')}
+            </div>`).join('')}
         </section>
-        <footer><span>● Sẵn sàng</span><span>Thiết kế cho màn hình cảm ứng 7 inch</span></footer>
       </main>`;
 
     app.querySelectorAll('[data-lesson]').forEach((button) => button.addEventListener('click', () => openLesson(button.dataset.lesson)));
     const connectionButton = app.querySelector('#connection-button');
     if (sensorConnection?.connected) {
-      connectionButton.querySelector('span').textContent = `Đã nối ${sensorConnection.path}`;
+      connectionButton.querySelector('span').textContent = 'Cảm biến lực: đã nối';
       connectionButton.classList.add('connected');
     } else if (sensorConnection?.retrying) {
-      connectionButton.querySelector('span').textContent = `Đang chờ ${sensorConnection.path}`;
+      connectionButton.querySelector('span').textContent = 'Cảm biến lực: đang chờ';
     }
     connectionButton.addEventListener('click', renderConnectionDialog);
+    window.Voice.play('home-chao');
+  }
+
+  // Bài học trả về hàm dọn dẹp, hoặc { cleanup, start }: start() chạy khi học sinh bấm
+  // "Bắt đầu" ở hướng dẫn (để lời đọc của bài không chồng lên lời đọc hướng dẫn).
+  function mountLesson(mount) {
+    const result = mount();
+    if (typeof result === 'function') return result;
+    lessonStart = result?.start || null;
+    return result?.cleanup || null;
   }
 
   function openLesson(id) {
     cleanup();
-    activeGuide = lessonGuides[id];
+    const lesson = LESSONS[id];
+    if (!lesson) return;
+    activeGuide = lesson.guide;
     if (id === 'displacement') {
       currentCleanup = renderGardenSongIntro();
       return;
     }
-    if (id === 'force') currentCleanup = window.ForceLesson.mount();
-    if (id === 'speed') currentCleanup = window.SpeedLesson.mount();
-    if (id === 'future') {
-      window.ui.lessonShell('Bài học 04', 'Mô-đun mở rộng', `
-        <div class="empty-state"><span>⚗️</span><h2>Không gian cho bài học tiếp theo</h2>
-        <p>Cấu trúc ứng dụng đã sẵn sàng để thêm cảm biến, trò chơi và nội dung mới.</p>
-        <button class="primary" data-back>Chọn bài khác</button></div>`);
-      app.querySelector('[data-back]').addEventListener('click', renderHome);
-    }
+    currentCleanup = mountLesson(lesson.mount);
     showGuide();
   }
 
@@ -269,7 +277,7 @@
     app.querySelector('#song-intro-home').addEventListener('click', renderHome);
     app.querySelector('#song-start-game').addEventListener('click', () => {
       stopIntro();
-      currentCleanup = window.DisplacementLesson.mount();
+      currentCleanup = mountLesson(LESSONS.displacement.mount);
       showGuide();
     });
 
@@ -286,7 +294,7 @@
         <option value="">Chế độ mô phỏng</option>
         ${ports.map((port) => `<option value="${port.path}">${port.friendlyName || port.path} — ${port.path}</option>`).join('')}
       </select></label>
-      <div class="code-hint"><code>{"type":"force","value":72.4}</code><br><code>{"type":"speed","value":3.6}</code></div>
+      <div class="code-hint"><code>{"type":"force","value":24.5}</code></div>
       <button class="primary wide" data-connect>${ports.length ? 'Kết nối' : 'Không tìm thấy thiết bị — tiếp tục mô phỏng'}</button>
     </div>`;
     document.body.appendChild(overlay);
@@ -298,7 +306,7 @@
       if (!path) { close(); return; }
       const result = await window.physicsBridge.connectSerial({ path, baudRate: 115200 });
       if (result.ok) {
-        document.querySelector('#connection-button span').textContent = `Đã nối ${path}`;
+        document.querySelector('#connection-button span').textContent = 'Cảm biến lực: đã nối';
         document.querySelector('#connection-button').classList.add('connected');
         window.ui.showToast('Đã kết nối cảm biến', 'success');
         close();
@@ -314,14 +322,14 @@
     if (status?.connected) {
       lastSensorError = '';
       if (button) {
-        button.querySelector('span').textContent = `Đã nối ${status.path}`;
+        button.querySelector('span').textContent = 'Cảm biến lực: đã nối';
         button.classList.add('connected');
       }
-      window.ui.showToast(`Đã tự động kết nối ${status.path}`, 'success');
+      window.ui.showToast('Đã nối cảm biến lực', 'success');
       return;
     }
     if (button) {
-      button.querySelector('span').textContent = `Đang chờ ${status.path}`;
+      button.querySelector('span').textContent = 'Cảm biến lực: đang chờ';
       button.classList.remove('connected');
     }
     if (status?.error && status.error !== lastSensorError) {

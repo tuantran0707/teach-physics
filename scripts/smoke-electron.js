@@ -1,190 +1,216 @@
+// Kiểm thử nhanh giao diện: mở từng bài, bấm/kéo như học sinh, kiểm tra kết quả.
+//   npm run smoke                      (in kết quả JSON)
+//   SMOKE_SHOTS=<thư mục> npm run smoke (lưu thêm ảnh chụp màn hình từng bài)
+// Cảm biến lực và micro được giả lập (không cần phần cứng).
 const { app, BrowserWindow, ipcMain } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 
 app.disableHardwareAcceleration();
 ipcMain.handle('serial:list', async () => []);
 ipcMain.handle('serial:connect', async () => ({ ok: true }));
 ipcMain.handle('serial:disconnect', async () => ({ ok: true }));
-let esp32Running = false;
-ipcMain.handle('esp32:connect', async (_event, address) => ({ ok: true, address: `http://${address}`, telemetry: { type: 'speed', value: 0, elapsed_s: 0, running: false } }));
-ipcMain.handle('esp32:status', async () => ({ ok: true, telemetry: { type: 'speed', value: esp32Running ? 6.4 : 0, elapsed_s: esp32Running ? 1 : 0, running: esp32Running } }));
-ipcMain.handle('esp32:command', async (_event, command) => { esp32Running = command === 'start'; return { ok: true, command }; });
-ipcMain.handle('esp32:disconnect', async () => ({ ok: true }));
+ipcMain.handle('stt:start', async () => ({ running: false, ready: false, error: { code: 'smoke', message: 'Không có micro khi kiểm thử' } }));
+ipcMain.handle('stt:listen', async () => ({ ok: false }));
+ipcMain.handle('stt:stop', async () => ({ ok: true }));
 
-async function wait(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const shotsDir = process.env.SMOKE_SHOTS;
+
+// Hàm chạy trong trang: đợi điều kiện, kéo thả bằng sự kiện con trỏ.
+const HELPERS = `
+  window.__waitFor = async (check, timeout = 8000) => {
+    const started = Date.now();
+    while (Date.now() - started < timeout) { if (check()) return true; await new Promise(r => setTimeout(r, 80)); }
+    return false;
+  };
+  window.__center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  window.__drag = (source, to) => {
+    const from = __center(source);
+    const opts = (p) => ({ bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: p.x, clientY: p.y, button: 0 });
+    source.dispatchEvent(new PointerEvent('pointerdown', opts(from)));
+    window.dispatchEvent(new PointerEvent('pointermove', opts({ x: from.x + 20, y: from.y + 20 })));
+    window.dispatchEvent(new PointerEvent('pointermove', opts(to)));
+    window.dispatchEvent(new PointerEvent('pointerup', opts(to)));
+  };
+  window.__closeGuide = () => document.querySelector('.guide-overlay [data-guide-close]')?.click();
+  window.__overflow = () => ({ x: document.documentElement.scrollWidth > innerWidth, y: document.documentElement.scrollHeight > innerHeight });
+  true;
+`;
 
 app.whenReady().then(async () => {
   const window = new BrowserWindow({
-    width: 1024, height: 600, show: false, resizable: false,
-    webPreferences: { preload: path.join(__dirname, '..', 'src', 'preload.js'), contextIsolation: true, nodeIntegration: false }
+    width: Number(process.env.SMOKE_WIDTH) || 1024, height: Number(process.env.SMOKE_HEIGHT) || 600, show: false, resizable: false,
+    webPreferences: { preload: path.join(__dirname, '..', 'src', 'preload.js'), contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' }
   });
+  window.webContents.setAudioMuted(true);
+  const errors = [];
+  window.webContents.on('console-message', (_event, level, message) => { if (level >= 3) errors.push(message); });
   await window.loadFile(path.join(__dirname, '..', 'src', 'renderer', 'index.html'));
+  const run = (code) => window.webContents.executeJavaScript(code, true);
+  await run(HELPERS);
+  const shot = async (name) => {
+    if (!shotsDir) return;
+    fs.mkdirSync(shotsDir, { recursive: true });
+    // Cửa sổ ẩn chỉ vẽ lại khi được yêu cầu: ép vẽ rồi đợi, nếu không ảnh sẽ chậm một bước.
+    window.webContents.invalidate();
+    await wait(350);
+    await window.webContents.capturePage();
+    await wait(150);
+    fs.writeFileSync(path.join(shotsDir, `${name}.png`), (await window.webContents.capturePage()).toPNG());
+  };
+  const results = {};
+  const goHome = async () => { await run(`document.querySelector('[data-home]')?.click()`); await wait(150); };
 
-  const audioOnly = process.argv.includes('--audio-only');
-  const pages = audioOnly ? ['displacement'] : ['home', 'displacement', 'force', 'speed'];
-  const results = [];
-  for (const page of pages) {
-    console.log(`Kiểm tra: ${page}`);
-    if (page !== 'home') {
-      await window.webContents.executeJavaScript(`document.querySelector('[data-lesson="${page}"]').click()`);
-      await wait(180);
-    }
-    let audioPlayback = null;
-    if (page === 'displacement' && audioOnly) {
-      audioPlayback = await window.webContents.executeJavaScript(`(async () => {
-        const audio = document.querySelector('#garden-song');
-        await Promise.race([new Promise(resolve => audio.addEventListener('loadedmetadata', resolve, { once: true })), new Promise(resolve => setTimeout(resolve, 1800))]);
-        const metadataLoaded = audio.readyState >= 1;
-        let advanced = false;
-        let playError = null;
-        if (metadataLoaded) {
-          try {
-            await audio.play();
-            const startedAt = audio.currentTime;
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            advanced = audio.currentTime > startedAt;
-          } catch (error) { playError = error.name; }
-        }
-        audio.pause();
-        document.querySelector('#song-start-game').click();
-        document.querySelector('.guide-overlay [data-guide-close]')?.click();
-        return { metadataLoaded, advanced, playError, duration: Number.isFinite(audio.duration) ? audio.duration : null };
-      })()`, true);
-      await wait(180);
-    }
-    if (page === 'displacement' && !audioOnly) {
-      await window.webContents.executeJavaScript(`document.querySelector('#garden-song').pause();document.querySelector('#song-start-game').click();document.querySelector('.guide-overlay [data-guide-close]')?.click()`);
-      await wait(180);
-    }
-    if (audioOnly) {
-      console.log(JSON.stringify({ audioPlayback }, null, 2));
-      await window.close();
-      app.quit();
-      return;
-    }
-    const metrics = await window.webContents.executeJavaScript(`(() => ({
-      page: ${JSON.stringify(page)},
-      viewport: { width: innerWidth, height: innerHeight },
-      body: { width: document.body.scrollWidth, height: document.body.scrollHeight },
-      interactive: [...document.querySelectorAll('button, input, select')].map(e => ({
-        label: (e.textContent || e.getAttribute('aria-label') || e.id).trim().slice(0, 40),
-        width: Math.round(e.getBoundingClientRect().width), height: Math.round(e.getBoundingClientRect().height),
-        visible: !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length)
-      })).filter(x => x.visible)
-    }))()`);
-    if (audioPlayback) metrics.audioPlayback = audioPlayback;
+  // ---------------------------------------------------------------- trang chủ
+  results.home = await run(`({ subjects: [...document.querySelectorAll('.subject-title')].map(e => e.textContent.trim()), lessons: [...document.querySelectorAll('[data-lesson]')].map(e => e.dataset.lesson), overflow: __overflow() })`);
+  await shot('0-trang-chu');
 
-    if (page === 'displacement') {
-      metrics.interaction = await window.webContents.executeJavaScript(`(async () => {
-        const waitFor = async (check, timeout = 10000) => {
-          const started = Date.now();
-          while (Date.now() - started < timeout) {
-            if (check()) return true;
-            await new Promise(resolve => setTimeout(resolve, 100));
-          }
-          return false;
-        };
-        const layoutSignature = () => [...document.querySelectorAll('.fruit-cell,.hazard-cell')]
-          .map(cell => cell.dataset.x + ',' + cell.dataset.y + ':' + (cell.dataset.fruitType || cell.dataset.hazard)).sort().join('|');
-        const firstLayout = layoutSignature();
-        document.querySelector('#shuffle-map').click();
-        await new Promise(resolve => setTimeout(resolve, 100));
-        const mapRandomized = firstLayout !== layoutSignature();
-        const hazards = new Set([...document.querySelectorAll('.hazard-cell')].map(cell => cell.dataset.x + ',' + cell.dataset.y));
-        hazards.add('12,0');
-        const fruits = new Set([...document.querySelectorAll('.fruit-cell')].map(cell => cell.dataset.x + ',' + cell.dataset.y));
-        const queue = [{ x: 2, y: 4, path: [] }];
-        const visited = new Set(['2,4']);
-        const directionList = [
-          { key: 'north', dx: 0, dy: -1 }, { key: 'east', dx: 1, dy: 0 },
-          { key: 'south', dx: 0, dy: 1 }, { key: 'west', dx: -1, dy: 0 }
-        ];
-        let fruitRoute = null;
-        while (queue.length && !fruitRoute) {
-          const current = queue.shift();
-          if (current.path.length > 0 && fruits.has(current.x + ',' + current.y)) { fruitRoute = current; break; }
-          if (current.path.length >= 6) continue;
-          for (const direction of directionList) {
-            const x = current.x + direction.dx; const y = current.y + direction.dy; const key = x + ',' + y;
-            if (x < 0 || x >= 13 || y < 0 || y >= 9 || hazards.has(key) || visited.has(key)) continue;
-            visited.add(key); queue.push({ x, y, path: [...current.path, direction.key] });
-          }
-        }
-        if (!fruitRoute) throw new Error('Không tìm thấy trái cây trong tối đa 6 bước');
-        const values = [(fruitRoute.path.length - .5) / 6];
-        Math.random = () => values.length ? values.shift() : .20;
-        document.querySelector('#garden-roll').click();
-        await new Promise(resolve => setTimeout(resolve, 160));
-        const popupVisible = !!document.querySelector('.garden-roll-overlay');
-        await new Promise(resolve => setTimeout(resolve, 1850));
-        const roll = document.querySelector('#step-status').textContent;
-        fruitRoute.path.forEach(direction => document.querySelector('[data-direction="' + direction + '"]').click());
-        const routeVisible = document.querySelectorAll('.route-arrows').length > 0;
-        const executeEnabled = !document.querySelector('#execute-route').disabled;
-        document.querySelector('#execute-route').click();
-        const quizVisible = await waitFor(() => !!document.querySelector('.physics-quiz-overlay'), 6000);
-        const quizRect = document.querySelector('.physics-quiz-card')?.getBoundingClientRect();
-        const quizFitsViewport = !!quizRect && quizRect.top >= 58 && quizRect.bottom <= innerHeight && quizRect.left >= 0 && quizRect.right <= innerWidth;
-        const quizOptions = [...document.querySelectorAll('.quiz-option')];
-        const quizAnswersStacked = quizOptions.length === 3 && quizOptions[0].getBoundingClientRect().top < quizOptions[1].getBoundingClientRect().top && quizOptions[1].getBoundingClientRect().top < quizOptions[2].getBoundingClientRect().top;
-        document.querySelector('.quiz-option[data-correct="true"]')?.click();
-        const opponentTurnStarted = await waitFor(() => document.querySelector('#garden-player-name').textContent === 'Robot Làm Vườn', 4000);
-        const pawnCell = document.querySelector('.squirrel-1').parentElement;
-        const fruitCollected = document.querySelector('[data-x="' + fruitRoute.x + '"][data-y="' + fruitRoute.y + '"]')?.classList.contains('collected-by-1');
-        const pawnRect = document.querySelector('.squirrel-1').getBoundingClientRect();
-        const cellRect = pawnCell.getBoundingClientRect();
-        const cpuReturnedTurn = await waitFor(() => document.querySelector('#garden-player-name').textContent === 'Sóc Nâu', 10000);
-        return {
-          popupVisible,
-          mapRandomized,
-          roll,
-          routeVisible,
-          executeEnabled,
-          quizVisible,
-          quizFitsViewport,
-          quizAnswersStacked,
-          fruitCollected,
-          squirrelPosition: { x: Number(pawnCell.dataset.x), y: Number(pawnCell.dataset.y) },
-          opponentTurnStarted,
-          cpuReturnedTurn,
-          pawnInsideCell: pawnRect.left >= cellRect.left && pawnRect.right <= cellRect.right && pawnRect.top >= cellRect.top && pawnRect.bottom <= cellRect.bottom,
-          pawnRect: { width: Math.round(pawnRect.width), height: Math.round(pawnRect.height), top: Math.round(pawnRect.top), bottom: Math.round(pawnRect.bottom) },
-          cellRect: { width: Math.round(cellRect.width), height: Math.round(cellRect.height), top: Math.round(cellRect.top), bottom: Math.round(cellRect.bottom) },
-          mapCells: document.querySelectorAll('.garden-cell').length,
-          fruitCells: document.querySelectorAll('.fruit-cell').length,
-          fruitTypes: new Set([...document.querySelectorAll('.fruit-cell')].map(cell => cell.dataset.fruitType)).size,
-          hazardCells: document.querySelectorAll('.hazard-cell').length,
-          customMud: document.querySelectorAll('.mud-art').length,
-          customHole: document.querySelectorAll('.hole-art').length,
-          robotSprite: document.querySelector('.robot-pawn img')?.getAttribute('src'),
-          mapWidth: Math.round(document.querySelector('.garden-board-panel').getBoundingClientRect().width),
-          sideWidth: Math.round(document.querySelector('.garden-sidebar').getBoundingClientRect().width)
-        };
-      })()`);
+  // ---------------------------------------------------------------- Game 1
+  await run(`document.querySelector('[data-lesson="displacement"]').click()`);
+  await wait(200);
+  await run(`document.querySelector('#garden-song').pause(); document.querySelector('#song-start-game').click()`);
+  await run(`__waitFor(() => !!document.querySelector('.guide-overlay'), 4000)`);
+  await shot('1-game1-huong-dan');
+  results.game1 = await run(`(async () => {
+    const guideSteps = document.querySelectorAll('.guide-steps li').length;
+    __closeGuide();
+    await new Promise(r => setTimeout(r, 150));
+    const hazards = new Set([...document.querySelectorAll('.hazard-cell')].map(c => c.dataset.x + ',' + c.dataset.y));
+    hazards.add('6,0');
+    const fruits = new Set([...document.querySelectorAll('.fruit-cell')].map(c => c.dataset.x + ',' + c.dataset.y));
+    const dirs = [{ k: 'north', dx: 0, dy: -1 }, { k: 'east', dx: 1, dy: 0 }, { k: 'south', dx: 0, dy: 1 }, { k: 'west', dx: -1, dy: 0 }];
+    const queue = [{ x: 0, y: 4, path: [] }]; const seen = new Set(['0,4']); let route = null;
+    while (queue.length) {
+      const cur = queue.shift();
+      if (cur.path.length && fruits.has(cur.x + ',' + cur.y)) { route = cur; break; }
+      if (cur.path.length >= 6) continue;
+      for (const d of dirs) { const x = cur.x + d.dx, y = cur.y + d.dy, k = x + ',' + y;
+        if (x < 0 || x >= 7 || y < 0 || y >= 5 || hazards.has(k) || seen.has(k)) continue; seen.add(k); queue.push({ x, y, path: [...cur.path, d.k] }); }
     }
-    if (page === 'force') {
-      metrics.interaction = await window.webContents.executeJavaScript(`(() => {
-        const slider = document.querySelector('#force-slider'); slider.value = 75; slider.dispatchEvent(new Event('input'));
-        document.querySelector('#toggle-values').click();
-        return { status: document.querySelector('#force-status').textContent, valuesHidden: document.querySelector('.measured').classList.contains('hidden-value') };
-      })()`);
+    if (!route) return { error: 'không có quả trong 6 bước' };
+    const realRandom = Math.random; const values = [(route.path.length - .5) / 6];
+    Math.random = () => values.length ? values.shift() : realRandom();
+    document.querySelector('#garden-roll').click();
+    await __waitFor(() => document.querySelector('#step-status').textContent.includes('bước') && !document.querySelector('.garden-roll-overlay'), 4000);
+    route.path.forEach(d => document.querySelector('[data-direction="' + d + '"]').click());
+    const goReady = !document.querySelector('#execute-route').disabled;
+    document.querySelector('#execute-route').click();
+    const quizShown = await __waitFor(() => !!document.querySelector('.physics-quiz-overlay'), 9000);
+    return { guideSteps, cells: document.querySelectorAll('.garden-cell').length, fruitCells: fruits.size, hazardCells: hazards.size - 1,
+      basket: document.querySelectorAll('#fruit-basket span').length, steps: route.path.length, goReady, quizShown, fruit: route.x + ',' + route.y };
+  })()`);
+  await wait(300);
+  await shot('2-game1-cau-hoi');
+  results.game1.answer = await run(`(async () => {
+    const q = window.PhysicsQuestions.QUESTIONS.find(q => document.querySelector('.physics-quiz-card h2').textContent === q.text);
+    document.querySelector('.quiz-option[data-answer="' + q.correct + '"]').click();
+    const closed = await __waitFor(() => !document.querySelector('.physics-quiz-overlay'), 15000);
+    await new Promise(r => setTimeout(r, 400));
+    return { closed, collected: document.querySelectorAll('.fruit-cell[class*="collected-by-1"]').length, overflow: __overflow() };
+  })()`);
+  await shot('3-game1-ban-do');
+  await goHome();
+
+  // ---------------------------------------------------------------- Game 2
+  await run(`document.querySelector('[data-lesson="newton"]').click()`);
+  await wait(200);
+  await run(`__closeGuide()`);
+  results.game2 = await run(`(async () => {
+    const sim = document.querySelector('#sim-force');
+    const pull = async (value) => {
+      sim.value = value; sim.dispatchEvent(new Event('input'));
+      await new Promise(r => setTimeout(r, 120));
+      sim.value = 0; sim.dispatchEvent(new Event('change'));
+      await new Promise(r => setTimeout(r, 120));
+    };
+    const laneF = (i) => document.querySelectorAll('[data-f]')[i].textContent;
+    await pull(45);                       // kéo nhẹ mà quá mạnh → không nhận
+    const rejectedStrong = laneF(0);
+    await pull(18);
+    const top = laneF(0);
+    await pull(22);                       // kéo mạnh mà yếu → không nhận
+    const rejectedWeak = laneF(1);
+    await pull(44);
+    const bottom = laneF(1);
+    const runEnabled = !document.querySelector('#newton-run').disabled;
+    document.querySelector('#newton-run').click();
+    const finished = await __waitFor(() => !document.querySelector('#newton-result').hidden, 12000);
+    const badges = [...document.querySelectorAll('[data-badge]')].map(e => e.textContent);
+    return { rejectedStrong, top, rejectedWeak, bottom, runEnabled, finished, badges, conclusion: document.querySelector('#result-text').textContent, overflow: __overflow() };
+  })()`);
+  await shot('4-game2-phan-1');
+  results.game2.part2 = await run(`(async () => {
+    document.querySelector('#result-next').click();
+    await new Promise(r => setTimeout(r, 150));
+    const truck = document.querySelectorAll('[data-truck]')[1];
+    __drag(document.querySelector('#weight-block'), __center(truck));
+    await new Promise(r => setTimeout(r, 400));
+    const mass = document.querySelectorAll('[data-m]')[1].textContent;
+    const sim = document.querySelector('#sim-force');
+    sim.value = 30; sim.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 120));
+    sim.value = 0; sim.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 120));
+    const forces = [...document.querySelectorAll('[data-f]')].map(e => e.textContent);
+    document.querySelector('#newton-run').click();
+    const finished = await __waitFor(() => !document.querySelector('#newton-result').hidden, 12000);
+    return { mass, forces, finished, badges: [...document.querySelectorAll('[data-badge]')].map(e => e.textContent), conclusion: document.querySelector('#result-text').textContent };
+  })()`);
+  await shot('5-game2-phan-2');
+  await goHome();
+
+  // ---------------------------------------------------------------- Toán · Tập hợp
+  await run(`document.querySelector('[data-lesson="sets"]').click()`);
+  await wait(200);
+  await run(`__closeGuide()`);
+  await shot('6-toan-bat-dau');
+  results.sets = await run(`(async () => {
+    const circle = (g) => document.querySelector('.set-circle[data-group="' + g + '"]');
+    const rose = document.querySelector('[data-item="hoa-hong"]');
+    __drag(rose, __center(circle('qua')));                 // kéo sai
+    await new Promise(r => setTimeout(r, 400));
+    const wrongStayed = rose.parentElement.id === 'sets-pool';
+    const groupOf = { hoa: ['hoa-hong', 'hoa-huong-duong', 'hoa-cuc'], qua: ['qua-tao', 'qua-chuoi', 'qua-dua-hau'], 'con-vat': ['con-cho', 'con-meo', 'con-ca'], 'do-vat': ['cai-ghe', 'dong-ho', 'but-chi'] };
+    for (const [g, items] of Object.entries(groupOf)) for (const id of items) {
+      __drag(document.querySelector('[data-item="' + id + '"]'), __center(circle(g)));
+      await new Promise(r => setTimeout(r, 60));
     }
-    if (page === 'speed') {
-      await window.webContents.executeJavaScript(`document.querySelector('#esp32-connect').click();document.querySelector('#esp32-ip').value='192.168.1.50';document.querySelector('#esp32-submit').click()`);
-      await wait(100);
-      await window.webContents.executeJavaScript(`document.querySelector('#car-start').click()`);
-      await wait(1600);
-      metrics.interaction = await window.webContents.executeJavaScript(`({ rows: document.querySelectorAll('#speed-rows tr').length, columns: document.querySelectorAll('.data-table th').length, speed: document.querySelector('#speed-value').textContent, connected: document.querySelector('#esp32-connect').classList.contains('connected'), controlsVisible: !document.querySelector('#car-start').hidden && !document.querySelector('#car-stop').hidden })`);
-      await window.webContents.executeJavaScript(`document.querySelector('#car-stop').click()`);
-    }
-    results.push(metrics);
-    if (page !== 'home') {
-      await window.webContents.executeJavaScript(`document.querySelector('[data-home]').click()`);
-      await wait(100);
-    }
-  }
-  console.log(JSON.stringify({ results }, null, 2));
-  await window.close();
+    const done = await __waitFor(() => !document.querySelector('#sets-done').hidden, 3000);
+    return { wrongStayed, counts: [...document.querySelectorAll('[data-count]')].map(e => e.textContent), done, overflow: __overflow() };
+  })()`);
+  await shot('7-toan-xong');
+  await goHome();
+
+  // ---------------------------------------------------------------- Hóa · Nguyên tử
+  await run(`document.querySelector('[data-lesson="atom"]').click()`);
+  await wait(200);
+  await run(`__closeGuide()`);
+  results.atom = await run(`(async () => {
+    const stage = document.querySelector('#atom-stage');
+    const r = stage.getBoundingClientRect(); const c = __center(stage); const size = Math.min(r.width, r.height);
+    const shell = { x: c.x + size * 0.32, y: c.y };
+    const src = (k) => document.querySelector('[data-source="' + k + '"]');
+    const needs = () => [...document.querySelectorAll('.atom-need b')].map(e => e.textContent);
+    __drag(src('electron'), c);                            // electron vào hạt nhân → sai
+    await new Promise(r => setTimeout(r, 100));
+    const afterWrong = needs();
+    __drag(src('proton'), c); await new Promise(r => setTimeout(r, 60));
+    __drag(src('electron'), shell); await new Promise(r => setTimeout(r, 60));
+    const hydrogenDone = !document.querySelector('#atom-next').hidden;
+    document.querySelector('#atom-next').click();
+    await new Promise(r => setTimeout(r, 100));
+    document.querySelector('[data-element="2"]').click();  // Liti: 2 lớp vỏ
+    await new Promise(r => setTimeout(r, 100));
+    for (let i = 0; i < 3; i++) { __drag(src('proton'), c); await new Promise(r => setTimeout(r, 40)); }
+    for (let i = 0; i < 4; i++) { __drag(src('neutron'), c); await new Promise(r => setTimeout(r, 40)); }
+    const r2 = stage.getBoundingClientRect(); const size2 = Math.min(r2.width, r2.height);
+    for (let i = 0; i < 3; i++) { __drag(src('electron'), { x: c.x, y: c.y - size2 * 0.43 }); await new Promise(r => setTimeout(r, 40)); }
+    return { afterWrong, hydrogenDone, lithium: needs(), complete: stage.classList.contains('complete'), electronsOuter: document.querySelectorAll('[data-spin="1"] .placed-particle').length, overflow: __overflow() };
+  })()`);
+  await shot('8-hoa-liti');
+  await goHome();
+
+  console.log(JSON.stringify({ results, errors }, null, 2));
+  window.close();
   app.quit();
 }).catch((error) => {
   console.error(error);
