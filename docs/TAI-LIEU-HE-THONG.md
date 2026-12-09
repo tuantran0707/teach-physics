@@ -1,6 +1,6 @@
-# Tài liệu hệ thống Phòng học tương tác
+# Tài liệu hệ thống Phòng thí nghiệm Vật lý tương tác
 
-Tài liệu mô tả toàn bộ thiết bị: phần cứng, phần mềm, giao thức truyền dữ liệu, giải thuật, cách cài đặt, vận hành và bảo trì. Nội dung được lập theo mã nguồn và cấu hình thiết bị ngày 24/11/2026, cập nhật ngày 03/12/2026 (chuyển sang ba môn Vật lý, Toán, Hóa; bỏ bài đo vận tốc bằng xe; thêm micro trả lời câu hỏi).
+Tài liệu mô tả thiết bị học tương tác gồm phần cứng, phần mềm, giao thức truyền dữ liệu, giải thuật, cách cài đặt, vận hành và bảo trì. Mô tả chức năng được đối chiếu với mã nguồn hiện tại; các kết quả thử trên Raspberry Pi được ghi riêng để không nhầm với kết quả kiểm thử trên máy tính.
 
 ## Mục lục
 
@@ -38,11 +38,18 @@ Thiết bị dạy học bằng màn hình cảm ứng cho ba môn Vật lý, To
 
 Thành phần chính:
 
-- **Raspberry Pi 3B** chạy ứng dụng Electron, nối màn hình cảm ứng 7 inch, loa và micro USB.
+- **Raspberry Pi 3 Model B Rev 1.2** chạy ứng dụng Electron, nối màn hình cảm ứng 7 inch, loa và micro USB.
 - **ESP32 (1)** đọc cảm biến lực FSR402, gửi lực cho Pi qua cáp USB.
 - **Micro USB** để học sinh nói đáp án ở Game 1. Nhận dạng giọng nói chạy ngay trên Pi, không cần Internet.
 
 Bài đo vận tốc bằng xe robot (Bài 3 cũ) đã được bỏ khỏi ứng dụng. Firmware xe vẫn giữ trong `arduino/esp32_line_robot/` để tham khảo (mục 3.4).
+
+**Cách hệ thống hoạt động, nói đơn giản:**
+
+1. Học sinh chọn một bài trên màn hình cảm ứng; Raspberry Pi chạy bài học và phát lời hướng dẫn qua loa.
+2. Ở Game 2, cảm biến lực gửi tín hiệu đến ESP32; ESP32 đổi tín hiệu thành số lực rồi gửi cho Pi qua USB. Nếu không cắm cảm biến, học sinh kéo thanh trượt **Thử**.
+3. Ở Game 1, học sinh có thể chạm đáp án hoặc nói vào micro. Vosk trên Pi đổi tiếng nói thành chữ; ứng dụng so với các đáp án của câu hỏi.
+4. Các tệp giọng đọc đã tạo sẵn được phát ngay trên Pi. Khi học bình thường, ứng dụng không cần gửi giọng nói hay câu hỏi tới dịch vụ AI trên mạng.
 
 ---
 
@@ -117,13 +124,13 @@ Thông số xử lý:
 |---|---|---|
 | `SEND_INTERVAL_MS` | 200 ms | Chu kỳ gửi (5 lần/giây) |
 | `ADC_SAMPLES` | 16 | Số lần đọc ADC để lấy trung bình |
-| Thang đo | ADC 0–4095 ↔ 0–60 N | ADC 12 bit đọc từ 0 đến 4095, ứng thẳng với lực 0–60 N: F = ADC / 4095 × 60 |
-| `ADC_ZERO`, `ADC_SATURATION` | 20, 4090 | Hai đầu thang: ADC từ 20 trở xuống đọc là 0 N, từ 4090 trở lên đọc là 60 N |
+| Thang đo | ADC 20–4090 ↔ 0–60 N | ADC 12 bit có thể đọc 0–4095; firmware kẹp số đo ở 0 N khi ADC ≤ 20 và ở 60 N khi ADC ≥ 4090 |
+| `ADC_ZERO`, `ADC_SATURATION` | 20, 4090 | Hai đầu hiệu chuẩn của cảm biến; khoảng giữa được nội suy tuyến tính |
 | `FILTER_ALPHA` | 0,30 | Hệ số bộ lọc EMA |
 | `UPDATE_DEADBAND_N` | 3 N | Chỉ cập nhật giá trị gửi khi lệch từ 3 N trở lên |
 | `OUTPUT_STEP_N` | 0,5 N | Bước làm tròn |
 
-Cách đọc lực: FSR402 đổi lực ấn thành điện áp, ESP32 đọc điện áp bằng ADC 12 bit được số từ 0 đến 4095. Thang 0–4095 ứng thẳng với thang lực 0–60 N, giống một thước đo có 4096 vạch chia đều: mỗi đơn vị ADC khoảng 0,015 N, ADC = 2048 là khoảng 30 N, ADC = 4095 là 60 N. `ADC_ZERO` và `ADC_SATURATION` là hai đầu của thang, có thể đặt theo từng cảm biến.
+Cách đọc lực: FSR402 đổi lực ấn thành điện áp, ESP32 đọc điện áp bằng ADC 12 bit (0–4095). Firmware coi ADC ≤ 20 là 0 N, ADC ≥ 4090 là 60 N; ở giữa tính **F = (ADC − 20) / (4090 − 20) × 60 N**. Ví dụ ADC = 2055 xấp xỉ 30 N. Đây là thang tuyến tính phục vụ hoạt động học tập; FSR402 cần được hiệu chuẩn nếu cần số đo thực nghiệm chính xác.
 
 ### 3.3. Micro và loa
 
@@ -138,7 +145,7 @@ Cách chọn micro: `stt_server.py` đọc danh sách `arecord -l` và ưu tiên
 **Chống tiếng loa lọt vào micro.** Loa và micro đặt gần nhau, nên máy làm việc kiểu bộ đàm, mỗi lúc chỉ nói hoặc nghe:
 
 1. Loa đang đọc thì micro tắt.
-2. Đọc xong, chờ thêm 0,6 s rồi mới bật micro (tiếng loa vọng tắt hẳn trong khoảng này; số đo trên ReSpeaker: nền −51 dBFS, tiếng loa lọt −41 dBFS trung bình, về −49 dBFS sau 0,6 s).
+2. Đọc xong, chờ thêm 0,6 s rồi mới bật micro để giảm khả năng thu lại tiếng loa.
 3. Bỏ 0,3 s đầu của mỗi lần thu (tiếng “bụp” khi mở micro).
 4. Giao diện bỏ mọi kết quả nhận được trong lúc loa đang phát, và bỏ kết quả có độ tin cậy dưới 0,6.
 
@@ -262,7 +269,7 @@ API dùng trong tiến trình chính (Node.js): `child_process` (gọi `stty`, c
 | GitHub | – | Lưu trữ mã nguồn: https://github.com/tuantran0707/teach-physics (công khai) |
 | WinSCP | – | Chuyển file giữa laptop và Pi qua SFTP (mục 9.4) |
 | PuTTY (`putty`, `plink`, `pscp`) | – | SSH, chạy lệnh và chép file bằng dòng lệnh |
-| Python + `edge-tts` | 3.14, 7.3.1 | Tạo giọng đọc MP3 (`npm run voice`), giọng `vi-VN-HoaiMyNeural` |
+| Python + `edge-tts` | 3.14, 7.3.1 | Tạo giọng đọc MP3 (`npm run voice`), mặc định dùng giọng nam `vi-VN-NamMinhNeural` |
 | Raspberry Pi Imager | – | Ghi Raspberry Pi OS lên thẻ nhớ |
 
 ### 5.6. Tài nguyên bên ngoài
@@ -446,7 +453,7 @@ Nút **🔊 Nghe** đọc lại bảng, **🗺️ Xem đường đi** chạy l�
 
 **Phần 1 · Cùng khối lượng, khác lực.**
 
-1. Loa: “Xe ở trên. Em kéo nhẹ cảm biến, dưới 30 N, rồi thả tay.” Kéo quá 30 N thì loa nhắc “Mạnh quá rồi. Em kéo nhẹ thôi nhé.” và đo lại.
+1. Loa: “Xe ở trên. Em kéo nhẹ cảm biến, không quá 30 N, rồi thả tay.” Kéo trên 30 N thì loa nhắc “Mạnh quá rồi. Em kéo nhẹ thôi nhé.” và đo lại.
 2. Loa: “Xe ở dưới. Em kéo mạnh cảm biến, trên 30 N, rồi thả tay.” Kéo không quá 30 N thì loa nhắc “Chưa đủ mạnh…”.
 3. Bấm **Chạy ▶**: xe dưới chạy nhanh, xe trên chạy chậm (nhãn 🐇 NHANH, 🐢 CHẬM). Kết luận hiện và đọc: **“Cùng khối lượng. Lực lớn thì gia tốc lớn. Lực bé thì gia tốc bé.”**
 
@@ -458,7 +465,7 @@ Nút **🔊 Nghe** đọc lại bảng, **🗺️ Xem đường đi** chạy l�
 
 Mỗi làn hiện F, m và a = F : m. Ví dụ đo thử: phần 1 kéo 18 N và 44 N → a = 9,0 và 22,0 m/s²; phần 2 kéo 30 N → a = 15,0 m/s² (2 kg) và 7,5 m/s² (4 kg).
 
-Cách lấy số đo từ cảm biến: lực vượt 3 N thì tính là bắt đầu kéo, máy ghi **lực lớn nhất** trong lần kéo; lực xuống dưới 2 N (thả tay) hoặc kéo giữ quá 3,5 s thì lấy số đó. Lần kéo nhỏ hơn 5 N bị bỏ qua (chạm nhẹ, nhiễu).
+Cách lấy số đo từ cảm biến: lực đạt 3 N thì bắt đầu tính một lần kéo; máy ghi **lực lớn nhất** trong lần kéo. Khi lực xuống dưới 2 N (thả tay) hoặc kéo giữ quá 3,5 s thì chốt số đo. Lần kéo có lực lớn nhất dưới 5 N bị bỏ qua (chạm nhẹ, nhiễu).
 
 Hoạt cảnh: hai xe chạy nhanh dần đều với quãng đường x = ½·a·t². Hai làn dùng chung một tỉ lệ, chọn sao cho xe nhanh hơn tới đích sau 2,4 s; xe chậm tới đích muộn hơn theo đúng tỉ lệ √(a₁/a₂), tối đa 9 s.
 
@@ -471,15 +478,15 @@ Hoạt cảnh: hai xe chạy nhanh dần đều với quãng đường x = ½·a
 
 1. Cảm biến FSR402 đổi lực ấn thành điện áp. ESP32 đọc điện áp bằng bộ chuyển đổi **ADC 12 bit**, cho ra một số nguyên từ **0 đến 4095**. Tay càng ấn mạnh, số ADC càng lớn.
 2. Đọc **16 lần rồi lấy trung bình**, giống đo nhiều lần rồi lấy trung bình trong giờ thực hành.
-3. Thang ADC **0–4095** ứng với thang lực **0–60 N** theo đường thẳng: **F = ADC / 4095 × 60**. ADC = 0 là 0 N, ADC = 4095 là 60 N, mỗi đơn vị ADC bằng khoảng 0,015 N. Ví dụ ADC = 2048 thì F ≈ 30 N.
-4. **Làm mượt:** F₁ = F₁ + 0,3 × (F − F₁). Số đo mới chỉ “kéo” F₁ đi 30% về phía nó, nên số trên màn hình chuyển đều khi tay hơi run. Khi tay thả ra (F = 0), F₁ về 0 ngay.
+3. Firmware hiệu chuẩn hai đầu: ADC **20** tương ứng **0 N**, ADC **4090** tương ứng **60 N**. Ở giữa, **F = (ADC − 20) / (4090 − 20) × 60**; ADC ≤ 20 được kẹp về 0 N, ADC ≥ 4090 được kẹp về 60 N. Ví dụ ADC = 2055 thì F ≈ 30 N. Đây là thang tuyến tính để minh họa, không thay thế hiệu chuẩn lực chuẩn.
+4. **Làm mượt:** F₁ = F₁ + 0,3 × (F − F₁). Số đo mới chỉ “kéo” F₁ đi 30% về phía nó, nên số trên màn hình chuyển đều khi tay hơi run. Khi thả cảm biến, số đo giảm dần; nếu số đã lọc xuống dưới 3 N thì firmware đưa nhanh về 0.
 5. Số gửi đi (F₂) đổi khi lực thay đổi **từ 3 N trở lên**, làm tròn tới 0,5 N. Gửi cho Pi qua dây USB dạng `value:30.00N`, rồi quay lại chờ chu kỳ tiếp theo (vòng tròn A).
 
-**Liên hệ Vật lý.** Đơn vị lực là **niutơn (N)**. Lực F tỉ lệ thuận với số ADC: số ADC tăng gấp đôi thì lực tăng gấp đôi. Đây giống như đọc một thước đo có 4096 vạch chia, trải đều từ 0 đến 60 N.
+**Liên hệ Vật lý.** Đơn vị lực là **niutơn (N)**. Sau khi hiệu chuẩn, số lực tăng tuyến tính theo ADC trong khoảng 20–4090. Đây là thang quy đổi dùng cho hoạt động học tập.
 
-**Thử trả lời.** Cảm biến đọc được ADC = 1365. Lực bằng bao nhiêu niutơn?
+**Thử trả lời.** Cảm biến đọc được ADC = 2055. Lực bằng bao nhiêu niutơn?
 
-<details><summary>Xem đáp án</summary>F = 1365 / 4095 × 60 = 20 N.</details>
+<details><summary>Xem đáp án</summary>F = (2055 − 20) / (4090 − 20) × 60 = 30 N.</details>
 <!-- /giai-thich -->
 
 ![Hình 6. Lưu đồ Game 2: Lực và gia tốc](so-do/hinh-6-luu-do-game-2.png)
@@ -489,7 +496,7 @@ Hoạt cảnh: hai xe chạy nhanh dần đều với quãng đường x = ½·a
 <!-- giai-thich:newtonLesson -->
 **Giải thích cho học sinh.** Game 2 lấy lực kéo của em để tính gia tốc của xe tải.
 
-1. **Đo một lần kéo** (chương trình con bên phải): khi lực vượt 3 N là em bắt đầu kéo; máy nhớ **lực lớn nhất Fmax**. Khi em thả tay (lực dưới 2 N) hoặc kéo giữ quá 3,5 giây, máy dùng số Fmax đó. Lần kéo nhỏ hơn 5 N bị bỏ qua.
+1. **Đo một lần kéo** (chương trình con bên phải): khi lực đạt 3 N là em bắt đầu kéo; máy nhớ **lực lớn nhất Fmax**. Khi em thả tay (lực dưới 2 N) hoặc kéo giữ quá 3,5 giây, máy dùng số Fmax đó. Lần kéo nhỏ hơn 5 N bị bỏ qua.
 2. Phần 1, xe trên cần lực **nhẹ** (không quá 30 N), xe dưới cần lực **mạnh** (trên 30 N). Kéo chưa đúng thì loa nhắc và em kéo lại.
 3. Bấm **Chạy**: mỗi xe có gia tốc a = F : m. Xe có gia tốc lớn hơn chạy nhanh hơn. Loa đọc kết luận.
 4. Phần 2: đặt vật nặng lên xe dưới (xe thành 4 kg), kéo **một lần**, cùng lực đó dùng cho cả hai xe, rồi bấm Chạy lần nữa.
@@ -575,22 +582,22 @@ Học sinh xây lần lượt ba nguyên tử bằng cách kéo hạt vào mô h
 
 ## 8. Khởi động và vận hành
 
-![Hình 9. Lưu đồ khởi động hệ thống](so-do/hinh-9-luu-do-khoi-dong-he-thong.png)
+![Hình 9. Lưu đồ khởi động ứng dụng và kết nối cảm biến](so-do/hinh-9-luu-do-khoi-dong-he-thong.png)
 
-*Hình 9. Lưu đồ khởi động hệ thống*
+*Hình 9. Lưu đồ khởi động ứng dụng và kết nối cảm biến*
 
 <!-- giai-thich:boot -->
-**Giải thích cho học sinh.** Lưu đồ cho biết điều gì xảy ra từ lúc cắm điện cho tới khi màn hình hiện bài học, không cần bàn phím hay chuột.
+**Giải thích cho học sinh.** Lưu đồ cho biết điều gì xảy ra từ lúc bật Pi đến khi ứng dụng chạy và cảm biến gửi số đo. Giao diện vẫn hoạt động nếu chưa cắm cảm biến.
 
 1. Bật nguồn, Raspberry Pi OS khởi động và **tự đăng nhập**.
-2. Ứng dụng tự chạy. Nếu thiết bị là Raspberry Pi, bật chế độ đồ họa rút gọn để chạy mượt hơn.
-3. Trang chủ hiện ra với các bài học.
-4. Ứng dụng thử mở cổng của cảm biến lực. Chưa được (chưa cắm cảm biến) thì chờ 3 giây rồi thử lại, cứ thế cho tới khi kết nối được.
-5. Kết nối xong thì bắt đầu nhận dữ liệu lực cho Game 2.
+2. Ứng dụng tự chạy; trên Raspberry Pi tự bật chế độ đồ họa rút gọn.
+3. Trang chủ và các bài học hiện ra. Nếu chưa có cảm biến, học sinh vẫn có thể dùng thanh trượt **Thử** trong Game 2.
+4. Ứng dụng thử mở cổng cảm biến lực. Nếu chưa kết nối được, ứng dụng chờ 3 giây rồi thử lại; lỗi ngắt kết nối cũng được tự kết nối lại.
+5. Khi đã kết nối, Pi nhận dữ liệu lực liên tục, khoảng 5 lần mỗi giây. Ứng dụng tiếp tục chạy cho tới khi được đóng.
 
 **Thử trả lời.** Nếu cắm cảm biến lực sau khi ứng dụng đã mở 1 phút, ứng dụng có nhận được không?
 
-<details><summary>Xem đáp án</summary>Có. Ứng dụng thử kết nối lại mỗi 3 giây, nên sẽ tự nhận khi cảm biến được cắm vào.</details>
+<details><summary>Xem đáp án</summary>Có. Ứng dụng vẫn chạy và thử kết nối lại sau mỗi 3 giây.</details>
 <!-- /giai-thich -->
 
 Khi cấp nguồn:
@@ -927,7 +934,7 @@ Bộ nhận giọng nói (Vosk) dùng thêm khoảng 96 MB RAM khi đã nạp m�
 
 ## 13. Tình trạng hiện tại
 
-Tính đến ngày 03/12/2026:
+Kết quả kiểm thử và trạng thái triển khai dưới đây được ghi nhận đến ngày 03/12/2026; việc cập nhật tài liệu/sơ đồ này không có nghĩa là phiên bản mới đã được cài lên Raspberry Pi:
 
 | Hạng mục | Trạng thái |
 |---|---|
@@ -936,6 +943,7 @@ Tính đến ngày 03/12/2026:
 | Vật lý · Game 2 Lực và gia tốc | Xong trên laptop, thử bằng thanh trượt; chưa thử với cảm biến lực thật |
 | Toán · Tập hợp; Hóa · Cấu tạo nguyên tử | Xong trên laptop |
 | Trả lời bằng micro (Vosk) | Đã chạy trên Pi với ReSpeaker Lite: nhận "đáp án bê" độ tin cậy 1,0, dùng khoảng 96 MB RAM. Chuyển sang micro USB thường: đã sửa cách tìm micro, chưa thử trên Pi |
+| Nhận dạng/giọng nói AI | Vosk nhận dạng tiếng Việt offline trong Game 1; các tệp giọng đọc được tạo trước bằng Edge TTS. Không có Claude API, mô hình camera, dashboard phụ huynh hoặc AI hội thoại trong mã nguồn hiện tại |
 | Bỏ Bài 3 (xe đo vận tốc) và Bài 2 cũ (lực ma sát) | Đã xóa khỏi ứng dụng |
 | Chép bản mới lên Pi | Chưa chép |
 | Nguồn điện Pi | Báo thiếu điện áp, Pi từng tự khởi động lại khi cắm thiết bị USB; nên dùng nguồn 5 V – 2,5 A chính hãng |
@@ -970,7 +978,8 @@ Tính đến ngày 03/12/2026:
 ### 14.3. Tài liệu liên quan
 
 - [README.md](../README.md): giới thiệu và cài đặt.
-- [docs/CAM-BIEN.md](CAM-BIEN.md): giao thức và hiệu chuẩn cảm biến (bản đầu).
+- [phuluc7.md](phuluc7.md): phiếu kê khai sử dụng công nghệ số và trí tuệ nhân tạo cho dự án hiện tại.
+- [docs/CAM-BIEN.md](CAM-BIEN.md): đấu nối, giao thức và cách quy đổi cảm biến lực hiện tại.
 - [docs/TAI-SAN-HINH-ANH.md](TAI-SAN-HINH-ANH.md): nguồn và giấy phép hình nhân vật.
 - [touch-esp32/README.md](../touch-esp32/README.md): firmware cảm biến lực.
 - [arduino/esp32_line_robot/README.md](../arduino/esp32_line_robot/README.md): firmware xe đo vận tốc (không còn dùng).

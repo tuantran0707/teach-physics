@@ -119,12 +119,12 @@
     'hoa-sai-neutron': { text: 'Chưa đúng. Neutron ở trong hạt nhân, ở giữa.', say: 'Chưa đúng. Nơ trôn ở trong hạt nhân, ở giữa.' },
     'hoa-sai-electron': { text: 'Chưa đúng. Electron ở lớp vỏ, bên ngoài.', say: 'Chưa đúng. E lếch trôn ở lớp vỏ, bên ngoài.' },
     'hoa-du-roi': 'Đủ hạt này rồi. Không cần thêm nữa.',
-    'hoa-xay-hidro': { text: 'Xây nguyên tử Hiđro: 1 proton, 1 electron.', say: 'Hãy xây nguyên tử Hi đờ rô: một prô tôn, một e lếch trôn.' },
-    'hoa-xay-heli': { text: 'Xây nguyên tử Heli: 2 proton, 2 neutron, 2 electron.', say: 'Hãy xây nguyên tử Hê li: hai prô tôn, hai nơ trôn, hai e lếch trôn.' },
-    'hoa-xay-liti': { text: 'Xây nguyên tử Liti: 3 proton, 4 neutron, 3 electron.', say: 'Hãy xây nguyên tử Li ti: ba prô tôn, bốn nơ trôn, ba e lếch trôn.' },
-    'hoa-xong-hidro': { text: 'Giỏi quá! Em đã xây xong nguyên tử Hiđro.', say: 'Giỏi quá! Em đã xây xong nguyên tử Hi đờ rô.' },
-    'hoa-xong-heli': { text: 'Giỏi quá! Em đã xây xong nguyên tử Heli.', say: 'Giỏi quá! Em đã xây xong nguyên tử Hê li.' },
-    'hoa-xong-liti': { text: 'Giỏi quá! Em đã xây xong nguyên tử Liti.', say: 'Giỏi quá! Em đã xây xong nguyên tử Li ti.' },
+    'hoa-xay-hidro': { text: 'Xây nguyên tử Hydrogen: 1 proton, 1 electron.', say: 'Hãy xây nguyên tử Hai đrờ jần: một prô tôn, một e lếch trôn.' },
+    'hoa-xay-heli': { text: 'Xây nguyên tử Helium: 2 proton, 2 neutron, 2 electron.', say: 'Hãy xây nguyên tử Hi li ầm: hai prô tôn, hai nơ trôn, hai e lếch trôn.' },
+    'hoa-xay-liti': { text: 'Xây nguyên tử Lithium: 3 proton, 4 neutron, 3 electron.', say: 'Hãy xây nguyên tử Li thi ầm: ba prô tôn, bốn nơ trôn, ba e lếch trôn.' },
+    'hoa-xong-hidro': { text: 'Giỏi quá! Em đã xây xong nguyên tử Hydrogen.', say: 'Giỏi quá! Em đã xây xong nguyên tử Hai đrờ jần.' },
+    'hoa-xong-heli': { text: 'Em đã xây xong nguyên tử Helium. Giỏi quá!', say: 'Em đã xây xong nguyên tử Helium. Giỏi quá!' },
+    'hoa-xong-liti': { text: 'Giỏi quá! Em đã xây xong nguyên tử Lithium.', say: 'Giỏi quá! Em đã xây xong nguyên tử Li thi ầm.' },
     'hoa-ket-luan': { text: 'Số proton bằng số electron, nên nguyên tử không mang điện.', say: 'Số prô tôn bằng số e lếch trôn, nên nguyên tử không mang điện.' },
     'hoa-xong-het': 'Em đã xây xong cả ba nguyên tử. Giỏi lắm!'
   };

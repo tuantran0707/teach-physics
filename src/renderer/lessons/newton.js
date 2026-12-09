@@ -19,12 +19,19 @@
   const L = window.VoiceLines;
 
   const TRUCK_SVG = `<svg class="truck-art" viewBox="0 0 120 64" aria-hidden="true">
-    <rect class="truck-box" x="2" y="8" width="70" height="38" rx="5"/>
-    <path class="truck-cab" d="M74 20h22l14 14v12H74z"/>
-    <path class="truck-window" d="M80 24h14l9 9H80z"/>
-    <rect class="truck-hook" x="110" y="38" width="8" height="4" rx="2"/>
-    <g transform="translate(22 50)"><g class="truck-wheel"><circle r="10"/><path d="M-6 0h12M0-6v12"/></g></g>
-    <g transform="translate(92 50)"><g class="truck-wheel"><circle r="10"/><path d="M-6 0h12M0-6v12"/></g></g>
+    <ellipse cx="59" cy="59" rx="54" ry="3" fill="#101820" opacity=".4"/>
+    <path fill="#243039" d="M3 42h110v9H3z"/>
+    <rect class="truck-box" x="3" y="7" width="66" height="37" rx="2"/>
+    <path class="truck-ribs" d="M12 11v28m9-28v28m9-28v28m9-28v28m9-28v28m9-28v28"/>
+    <path class="truck-box-highlight" fill="#ffffff38" d="M5 9h62v2H5z"/>
+    <path class="truck-cab" d="M72 19h24l11 12 5 3v15H72z"/>
+    <path class="truck-window" d="M77 23h17l9 10H77z"/>
+    <path fill="none" stroke="#879196" stroke-width="1" d="M76 34v11h10m9-21v9m-16 4h5"/>
+    <path fill="#fff0c5" d="M106 36h6v4h-6z"/>
+    <path fill="#ad4c46" d="M3 39h4v5H3z"/>
+    <rect fill="#8c9698" x="107" y="44" width="10" height="4" rx="1"/>
+    <g transform="translate(21 49)"><g class="truck-wheel"><circle r="10"/><circle r="5"/><path d="M-3 0h6M0-3v6"/></g></g>
+    <g transform="translate(95 49)"><g class="truck-wheel"><circle r="10"/><circle r="5"/><path d="M-3 0h6M0-3v6"/></g></g>
   </svg>`;
 
   function mount() {
@@ -34,7 +41,7 @@
           <button class="newton-part active" data-part="1">Phần 1 · Khác lực</button>
           <button class="newton-part" data-part="2">Phần 2 · Khác khối lượng</button>
         </div>
-        <div class="newton-instruction" id="newton-instruction"><button class="icon-btn" id="newton-repeat" aria-label="Nghe lại">🔊</button><strong></strong></div>
+        <div class="newton-instruction" id="newton-instruction"><button class="icon-btn" id="newton-repeat" aria-label="Nghe lại">${window.ui.icon('volume')}</button><strong></strong></div>
         <section class="newton-lanes">
           ${[0, 1].map((lane) => `
           <div class="newton-lane" data-lane="${lane}">
@@ -44,11 +51,11 @@
               <span class="lane-badge" data-badge></span>
             </div>
             <div class="lane-road">
-              <div class="lane-truck" data-truck>${TRUCK_SVG}<span class="truck-cargo" data-cargo></span></div>
-              <span class="lane-finish">🏁</span>
+              <div class="lane-truck" data-truck>${TRUCK_SVG}${lane === 1 ? `<span class="weight-brick truck-cargo" data-cargo hidden>${WEIGHT_MASS} kg</span>` : ''}</div>
+              <span class="lane-finish" aria-hidden="true">🏁</span>
             </div>
           </div>`).join('')}
-          <div class="weight-tray" id="weight-tray" hidden><div class="weight-block" id="weight-block">🧱<small>${WEIGHT_MASS} kg</small></div><span>Kéo vật nặng<br>lên xe ở dưới</span></div>
+          <div class="weight-tray" id="weight-tray" hidden><div class="weight-brick weight-block" id="weight-block">${WEIGHT_MASS} kg</div><span>Kéo vật nặng<br>lên xe ở dưới</span></div>
         </section>
         <div class="newton-controls">
           <div class="force-gauge" id="force-gauge">
@@ -60,7 +67,7 @@
           <button class="secondary" id="newton-reset">↺ Làm lại</button>
           <button class="primary newton-run" id="newton-run" disabled>Chạy ▶</button>
         </div>
-        <div class="newton-result" id="newton-result" hidden><div class="newton-result-card"><span>💡</span><div><strong id="result-title"></strong><p id="result-text"></p></div><button class="primary" id="result-next"></button></div></div>
+        <div class="newton-result" id="newton-result" hidden><div class="newton-result-card"><span aria-hidden="true">💡</span><div><strong id="result-title"></strong><p id="result-text"></p></div><button class="primary" id="result-next"></button></div></div>
       </div>`);
 
     const state = {
@@ -79,6 +86,7 @@
     const runButton = root.querySelector('#newton-run');
     const resultBox = root.querySelector('#newton-result');
     const tray = root.querySelector('#weight-tray');
+    const cargo = root.querySelector('[data-cargo]');
 
     const format = (value, digits = 0) => value.toFixed(digits).replace('.', ',');
     const laneEl = (index) => lanes[index];
@@ -213,7 +221,7 @@
       lanes.forEach((el, index) => {
         if (equal) return;
         el.classList.add(index === fast ? 'fast' : 'slow');
-        el.querySelector('[data-badge]').textContent = index === fast ? '🐇 NHANH' : '🐢 CHẬM';
+        el.querySelector('[data-badge]').textContent = index === fast ? '🐇 Nhanh hơn' : '🐢 Chậm hơn';
       });
       state.step = 'done';
       const part1 = state.part === 1;
@@ -228,7 +236,7 @@
     function setWeight(on) {
       state.weightOn = on;
       state.lanes[1].mass = TRUCK_MASS + (on ? WEIGHT_MASS : 0);
-      laneEl(1).querySelector('[data-cargo]').innerHTML = on ? `🧱<small>${WEIGHT_MASS} kg</small>` : '';
+      cargo.hidden = !on;
       laneEl(1).classList.toggle('loaded', on);
       tray.hidden = state.part !== 2 || on;
       setLaneValues(1);
@@ -254,6 +262,7 @@
     // ------------------------------------------------------------ bắt đầu từng phần
     function startPart(part) {
       state.part = part;
+      root.classList.toggle('show-flatbeds', part === 2);
       root.querySelectorAll('.newton-part').forEach((button) => button.classList.toggle('active', Number(button.dataset.part) === part));
       resultBox.hidden = true;
       runButton.disabled = true;

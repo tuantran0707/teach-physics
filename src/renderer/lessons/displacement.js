@@ -48,11 +48,11 @@
         <section class="garden-board-panel">
           <div class="garden-board-head">
             <div class="garden-turn" id="garden-turn"></div>
-            <div class="fair-label">🎪 Hội chợ</div>
+            <div class="fair-label">Đích · Hội chợ</div>
           </div>
           <div class="game-caption" id="game-caption" aria-live="polite"><span>🧭</span><strong>Bấm nút xúc xắc</strong></div>
           <div class="garden-grid" id="garden-grid"></div>
-          <div class="garden-legend"><span>🍎🍊 Hái đủ 2 loại quả</span><span class="legend-hazard">⚠ Bùn · Gai · Hố: mất lượt</span><span>🎪 Đích</span></div>
+          <div class="garden-legend"><span>Hái đủ táo và cam để tới đích</span><span class="legend-hazard">⚠ Bùn · Gai · Hố: mất lượt</span></div>
         </section>
         <aside class="garden-sidebar">
           <div class="garden-player-card" id="garden-player-card">
@@ -61,14 +61,14 @@
             <span class="turn-token" id="turn-token">1</span>
           </div>
           <label class="opponent-control">Chơi với
-            <select id="opponent-mode"><option value="cpu">🤖 Robot</option><option value="human">👥 Bạn</option></select>
+            <select id="opponent-mode"><option value="cpu">Robot</option><option value="human">Bạn</option></select>
           </label>
-          <div class="fruit-basket"><span>🧺</span><div><small>GIỎ QUẢ · CẦN 2 LOẠI</small><strong id="fruit-basket"></strong></div></div>
+          <div class="fruit-basket"><div><small>GIỎ QUẢ · CẦN 2 LOẠI</small><strong id="fruit-basket"></strong></div></div>
           <div class="garden-dice-row">
             <div class="garden-dice" id="garden-dice">?</div>
             <div><small>SỐ BƯỚC</small><strong id="step-status">Chưa gieo</strong><span id="plan-status">Bấm xúc xắc</span></div>
           </div>
-          <button class="primary wide" id="garden-roll">🎲 Xúc xắc</button>
+          <button class="primary wide" id="garden-roll">Gieo xúc xắc</button>
           <div class="direction-panel" id="direction-panel">
             <small>CHỌN ĐƯỜNG ĐI</small>
             <div class="direction-pad">
@@ -81,7 +81,7 @@
             <button class="garden-go" id="execute-route" disabled>Đi ▶</button>
           </div>
         </aside>
-      </div>`, '<button class="chip" id="shuffle-map">🔀 Đổi bản đồ</button>');
+      </div>`, `<button class="chip" id="shuffle-map">${window.ui.icon('shuffle')} Đổi bản đồ</button>`);
 
     const state = {
       players: [
@@ -213,7 +213,7 @@
             cell.dataset.fruit = fruit.instance;
             cell.dataset.fruitType = fruit.type;
             cell.setAttribute('aria-label', `Cây ${fruit.name}`);
-            cell.innerHTML = `<span class="map-object fruit-object">${fruit.icon}</span>`;
+            cell.innerHTML = `<span class="map-object fruit-object" aria-hidden="true">${fruit.icon}</span>`;
           } else if (hazard) {
             cell.classList.add('hazard-cell', hazard.type);
             cell.dataset.hazard = hazard.type;
@@ -331,7 +331,10 @@
       avatar.alt = player.name;
       setText('#turn-token', state.turn + 1);
       document.querySelector('#garden-player-card').style.setProperty('--player-color', player.color);
-      setHTML('#fruit-basket', FRUIT_TYPES.map((fruit) => `<span class="${player.collected.has(fruit.id) ? 'collected' : ''}">${fruit.icon}</span>`).join(' '));
+      setHTML('#fruit-basket', FRUIT_TYPES.map((fruit) => {
+        const collected = player.collected.has(fruit.id);
+        return `<span class="${collected ? 'collected' : ''}" role="img" aria-label="${fruit.name}, ${collected ? 'đã hái' : 'chưa hái'}">${fruit.icon}</span>`;
+      }).join(' '));
       document.querySelector('#garden-roll').disabled = state.phase !== 'await-roll' || isCpuTurn() || state.finished;
       const started = state.players.some((item) => item.distance > 0) || state.phase !== 'await-roll';
       document.querySelector('#opponent-mode').disabled = started;
@@ -452,7 +455,7 @@
       const overlay = document.createElement('div');
       overlay.className = 'physics-quiz-overlay';
       overlay.innerHTML = `<div class="physics-quiz-card" role="dialog" aria-modal="true" aria-label="Câu hỏi để hái quả">
-        <div class="quiz-header"><div class="quiz-fruit">${fruit.icon}</div><div><small>TRẢ LỜI ĐÚNG ĐỂ HÁI QUẢ</small><strong>Hái ${fruit.name}</strong></div></div>
+        <div class="quiz-header"><div class="quiz-fruit" aria-hidden="true">${fruit.icon}</div><div><small>TRẢ LỜI ĐÚNG ĐỂ HÁI QUẢ</small><strong>Hái ${fruit.name}</strong></div></div>
         <div class="quiz-question"><span>CÂU HỎI</span><button type="button" class="quiz-voice" data-voice aria-label="Nghe lại câu hỏi">🔊 Nghe</button><h2>${question.text}</h2></div>
         <div class="quiz-options">${question.answers.map((answer, index) => `<button class="quiz-option" data-answer="${index}"><b>${String.fromCharCode(65 + index)}</b><span>${answer}</span></button>`).join('')}</div>
         <div class="quiz-mic" data-state="paused"${window.VoiceAnswer?.supported ? '' : ' hidden'}><button type="button" class="quiz-mic-btn" data-mic aria-label="Bật hoặc tắt micro">🎤</button><span class="quiz-mic-text">Nghe xong, em có thể nói đáp án</span></div>
@@ -787,10 +790,7 @@
         overlay.classList.remove('review-hidden');
         backButton.classList.remove('visible');
       });
-      overlay.querySelector('[data-replay]').addEventListener('click', () => {
-        window.ui.goHome();
-        requestAnimationFrame(() => document.querySelector('[data-lesson="displacement"]')?.click());
-      });
+      overlay.querySelector('[data-replay]').addEventListener('click', () => window.ui.openLesson('displacement'));
       updateUI();
     }
 

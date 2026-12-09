@@ -60,14 +60,57 @@ app.whenReady().then(async () => {
     fs.writeFileSync(path.join(shotsDir, `${name}.png`), (await window.webContents.capturePage()).toPNG());
   };
   const results = {};
-  const goHome = async () => { await run(`document.querySelector('[data-home]')?.click()`); await wait(150); };
+  const showSubject = (subject) => run(`document.querySelector('[data-subject="${subject}"]').click()`);
+  const openLesson = (lesson) => run(`document.querySelector('[data-lesson="${lesson}"]').click()`);
+  const goHome = async (subject) => {
+    await run(`document.querySelector('[data-lesson-back]').click()`);
+    if (await run(`document.querySelector('.subject-page')?.dataset.course`) !== subject) {
+      throw new Error(`Nút quay lại không mở danh sách bài học của môn ${subject}`);
+    }
+    await run(`document.querySelector('[data-catalog-back]').click()`);
+  };
 
   // ---------------------------------------------------------------- trang chủ
-  results.home = await run(`({ subjects: [...document.querySelectorAll('.subject-title')].map(e => e.textContent.trim()), lessons: [...document.querySelectorAll('[data-lesson]')].map(e => e.dataset.lesson), overflow: __overflow() })`);
+  results.home = await run(`({
+    subjects: [...document.querySelectorAll('.subject-title')].map(e => e.textContent.trim()),
+    visibleLessons: document.querySelectorAll('[data-lesson]').length,
+    sensorStatus: Boolean(document.querySelector('#connection-button')),
+    cardWidths: [...document.querySelectorAll('[data-subject]')].map(e => Math.round(e.getBoundingClientRect().width)),
+    overflow: __overflow()
+  })`);
+  if (results.home.subjects.join('|') !== 'Vật lý|Hóa học|Toán học' || results.home.visibleLessons || !results.home.sensorStatus ||
+      Math.max(...results.home.cardWidths) - Math.min(...results.home.cardWidths) > 1 ||
+      results.home.overflow.x || results.home.overflow.y) {
+    throw new Error(`Bố cục chọn môn không hợp lệ: ${JSON.stringify(results.home)}`);
+  }
   await shot('0-trang-chu');
+  results.courses = {};
+  for (const [subject, lessons] of Object.entries({ physics: ['displacement', 'newton'], chemistry: ['atom'], math: ['sets'] })) {
+    await showSubject(subject);
+    results.courses[subject] = await run(`({
+      lessons: [...document.querySelectorAll('[data-lesson]')].map(e => e.dataset.lesson),
+      sensorStatus: Boolean(document.querySelector('#connection-button')),
+      overflow: __overflow()
+    })`);
+    const course = results.courses[subject];
+    if (course.lessons.join('|') !== lessons.join('|') || course.sensorStatus !== (subject === 'physics') || course.overflow.x || course.overflow.y) {
+      throw new Error(`Danh sách bài học không hợp lệ: ${JSON.stringify(course)}`);
+    }
+    if (subject === 'physics') await shot('0a-vat-ly');
+    window.webContents.send('sensor:error', 'Mô phỏng cảm biến chưa nối');
+    const sensorToast = await run(`Boolean(document.querySelector('#toast.show[data-sensor-toast]'))`);
+    if (sensorToast !== (subject === 'physics')) throw new Error(`Thông báo cảm biến hiển thị sai trong môn ${subject}`);
+    await run(`document.querySelector('[data-catalog-back]').click()`);
+  }
 
   // ---------------------------------------------------------------- Game 1
-  await run(`document.querySelector('[data-lesson="displacement"]').click()`);
+  await showSubject('physics');
+  await openLesson('displacement');
+  await run(`document.querySelector('#song-intro-back').click()`);
+  if (await run(`document.querySelector('.subject-page')?.dataset.course`) !== 'physics') {
+    throw new Error('Nút quay lại ở màn hình bài hát không mở danh sách bài Vật lý');
+  }
+  await openLesson('displacement');
   await wait(200);
   await run(`document.querySelector('#garden-song').pause(); document.querySelector('#song-start-game').click()`);
   await run(`__waitFor(() => !!document.querySelector('.guide-overlay'), 4000)`);
@@ -110,10 +153,11 @@ app.whenReady().then(async () => {
     return { closed, collected: document.querySelectorAll('.fruit-cell[class*="collected-by-1"]').length, overflow: __overflow() };
   })()`);
   await shot('3-game1-ban-do');
-  await goHome();
+  await goHome('physics');
 
   // ---------------------------------------------------------------- Game 2
-  await run(`document.querySelector('[data-lesson="newton"]').click()`);
+  await showSubject('physics');
+  await openLesson('newton');
   await wait(200);
   await run(`__closeGuide()`);
   results.game2 = await run(`(async () => {
@@ -140,26 +184,42 @@ app.whenReady().then(async () => {
     return { rejectedStrong, top, rejectedWeak, bottom, runEnabled, finished, badges, conclusion: document.querySelector('#result-text').textContent, overflow: __overflow() };
   })()`);
   await shot('4-game2-phan-1');
+  await run(`document.querySelector('#result-next').click()`);
+  await shot('4a-game2-vat-nang');
   results.game2.part2 = await run(`(async () => {
-    document.querySelector('#result-next').click();
-    await new Promise(r => setTimeout(r, 150));
     const truck = document.querySelectorAll('[data-truck]')[1];
-    __drag(document.querySelector('#weight-block'), __center(truck));
+    const brick = document.querySelector('#weight-block');
+    const brickWidth = brick.getBoundingClientRect().width;
+    __drag(brick, __center(truck));
     await new Promise(r => setTimeout(r, 400));
     const mass = document.querySelectorAll('[data-m]')[1].textContent;
+    const cargo = truck.querySelector('[data-cargo]');
+    const cargoWidth = cargo.getBoundingClientRect().width;
+    const truckWidth = truck.getBoundingClientRect().width;
+    const cargoLabel = cargo.textContent.trim();
+    const roadBounds = truck.closest('.lane-road').getBoundingClientRect();
+    const truckBounds = truck.getBoundingClientRect();
+    const truckVisible = truckBounds.top >= roadBounds.top && truckBounds.bottom <= roadBounds.bottom &&
+      roadBounds.bottom <= truck.closest('.newton-lane').getBoundingClientRect().bottom;
     const sim = document.querySelector('#sim-force');
     sim.value = 30; sim.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 120));
     sim.value = 0; sim.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 120));
     const forces = [...document.querySelectorAll('[data-f]')].map(e => e.textContent);
     document.querySelector('#newton-run').click();
     const finished = await __waitFor(() => !document.querySelector('#newton-result').hidden, 12000);
-    return { mass, forces, finished, badges: [...document.querySelectorAll('[data-badge]')].map(e => e.textContent), conclusion: document.querySelector('#result-text').textContent };
+    return { mass, brickWidth, cargoWidth, truckWidth, cargoLabel, truckVisible, forces, finished, badges: [...document.querySelectorAll('[data-badge]')].map(e => e.textContent), conclusion: document.querySelector('#result-text').textContent };
   })()`);
+  const part2 = results.game2.part2;
+  if (part2.mass !== '4 kg' || part2.cargoLabel !== '2 kg' || part2.brickWidth !== part2.cargoWidth || !part2.truckVisible ||
+      part2.cargoWidth < part2.truckWidth * .4 || part2.cargoWidth > part2.truckWidth * .6) {
+    throw new Error(`Xe chở vật nặng hiển thị sai: ${JSON.stringify(part2)}`);
+  }
   await shot('5-game2-phan-2');
-  await goHome();
+  await goHome('physics');
 
   // ---------------------------------------------------------------- Toán · Tập hợp
-  await run(`document.querySelector('[data-lesson="sets"]').click()`);
+  await showSubject('math');
+  await openLesson('sets');
   await wait(200);
   await run(`__closeGuide()`);
   await shot('6-toan-bat-dau');
@@ -178,10 +238,11 @@ app.whenReady().then(async () => {
     return { wrongStayed, counts: [...document.querySelectorAll('[data-count]')].map(e => e.textContent), done, overflow: __overflow() };
   })()`);
   await shot('7-toan-xong');
-  await goHome();
+  await goHome('math');
 
   // ---------------------------------------------------------------- Hóa · Nguyên tử
-  await run(`document.querySelector('[data-lesson="atom"]').click()`);
+  await showSubject('chemistry');
+  await openLesson('atom');
   await wait(200);
   await run(`__closeGuide()`);
   results.atom = await run(`(async () => {
@@ -207,7 +268,7 @@ app.whenReady().then(async () => {
     return { afterWrong, hydrogenDone, lithium: needs(), complete: stage.classList.contains('complete'), electronsOuter: document.querySelectorAll('[data-spin="1"] .placed-particle').length, overflow: __overflow() };
   })()`);
   await shot('8-hoa-liti');
-  await goHome();
+  await goHome('chemistry');
 
   console.log(JSON.stringify({ results, errors }, null, 2));
   window.close();

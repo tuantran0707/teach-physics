@@ -37,25 +37,24 @@
       <div class="sets-layout">
         <section class="sets-pool-wrap">
           <div class="sets-pool" id="sets-pool"></div>
-          <p class="sets-hint">👆 Chạm để nghe tên · Kéo vào đúng vòng tròn</p>
+          <p class="sets-hint">Chạm để nghe tên · Kéo vào đúng vòng tròn</p>
         </section>
         <section class="sets-groups">
           ${GROUPS.map((group) => `
             <div class="set-circle" data-group="${group.id}">
-              <button class="set-label" data-say="${group.voice}">${group.icon} Tập hợp <b>${group.name.toUpperCase()}</b></button>
+              <button class="set-label" data-say="${group.voice}"><span aria-hidden="true">${group.icon}</span> Tập hợp <b>${group.name.toLowerCase()}</b></button>
               <div class="set-items" data-items></div>
               <span class="set-count" data-count>0 / 3</span>
             </div>`).join('')}
         </section>
         <div class="sets-done" id="sets-done" hidden>
           <div class="sets-done-card">
-            <div class="trophy">🏆</div>
-            <h2>Giỏi quá! Xếp xong rồi!</h2>
-            <ul class="sets-notation">${GROUPS.map((group) => `<li><b>${group.name}</b> = { ${ITEMS.filter((item) => item.group === group.id).map((item) => item.icon).join(' ; ')} }</li>`).join('')}</ul>
+            <h2>Đã xếp đúng 12 hình</h2>
+            <ul class="sets-notation">${GROUPS.map((group) => `<li><b>${group.name}</b><span>= {</span>${ITEMS.filter((item) => item.group === group.id).map((item) => `<span class="set-notation-icon" role="img" aria-label="${item.name}">${item.icon}</span>`).join('<span>,</span>')}<span>}</span></li>`).join('')}</ul>
             <button class="primary" id="sets-again">Chơi lại</button>
           </div>
         </div>
-      </div>`, '<button class="chip" id="sets-shuffle">🔀 Xếp lại</button>');
+      </div>`, `<button class="chip" id="sets-shuffle">${window.ui.icon('shuffle')} Xếp lại</button>`);
 
     const root = document.querySelector('.sets-layout');
     const pool = root.querySelector('#sets-pool');
@@ -77,7 +76,7 @@
         token.className = 'set-token';
         token.dataset.item = item.id;
         token.setAttribute('aria-label', item.name);
-        token.innerHTML = `<span>${item.icon}</span><small>${item.name}</small>`;
+        token.innerHTML = `<span class="set-token-icon" aria-hidden="true">${item.icon}</span><small>${item.name}</small>`;
         pool.appendChild(token);
         // Hình đã xếp vào tập hợp thì không kéo nữa, chạm vào chỉ đọc tên.
         token.addEventListener('click', () => { if (token.classList.contains('placed')) sayItem(item); });

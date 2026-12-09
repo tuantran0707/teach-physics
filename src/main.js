@@ -104,7 +104,7 @@ function createWindow() {
     minHeight: 480,
     fullscreen: isPi && !process.argv.includes('--dev'),
     autoHideMenuBar: true,
-    backgroundColor: '#07111f',
+    backgroundColor: '#f3f4ed',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

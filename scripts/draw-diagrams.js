@@ -153,29 +153,33 @@ FIGURES.push({
 
 // Hình 2. Sơ đồ khối phần mềm
 FIGURES.push({
-  file: 'hinh-2-so-do-khoi-phan-mem.png', w: 1040, h: 830,
+  file: 'hinh-2-so-do-khoi-phan-mem.png', w: 1080, h: 860,
   nodes: [
-    B('esp', 850, 50, 'Cảm biến lực\nESP32 (1)', 220, 56),
-    B('mic', 520, 50, 'Micro USB', 200, 44),
-    B('stt', 520, 160, 'speech/stt_server.py\nVosk · arecord', 270, 56, true),
-    G(40, 228, 1000, 350, 'TIẾN TRÌNH CHÍNH · main.js'),
-    B('ser', 850, 300, 'Đọc cổng nối tiếp', 230, 48),
-    B('sttm', 520, 300, 'Quản lý nhận giọng nói', 250, 48),
-    B('win', 190, 300, 'Cửa sổ · chế độ nhẹ', 230, 48),
-    B('pre', 520, 430, 'LỚP TRUNG GIAN · preload.js\nwindow.physicsBridge', 320, 56, true),
-    G(40, 498, 1000, 800, 'GIAO DIỆN'),
-    B('app', 520, 565, 'app.js\nTrang chủ · hướng dẫn', 280, 56, true),
-    B('l1', 160, 670, 'Game 1\ndisplacement.js', 200, 56, true),
-    B('l2', 400, 670, 'Game 2\nnewton.js', 200, 56, true),
-    B('l3', 640, 670, 'Tập hợp\nsets.js', 200, 56, true),
-    B('l4', 880, 670, 'Nguyên tử\natom.js', 200, 56, true),
-    B('kit', 520, 765, 'Dùng chung: voice.js · voice-lines.js · drag.js · voice-answer.js', 840, 40)
+    B('esp', 850, 48, 'Cảm biến lực\nESP32 (1)', 220, 56),
+    B('mic', 250, 48, 'Micro USB', 200, 44),
+    B('stt', 520, 132, 'speech/stt_server.py\nVosk · arecord', 270, 56, true),
+    G(40, 188, 1040, 380, 'TIẾN TRÌNH CHÍNH · main.js'),
+    B('ser', 850, 255, 'Đọc và phân tích\ncổng nối tiếp', 230, 56),
+    B('sttm', 520, 255, 'Quản lý tiến trình\nnhận giọng nói', 250, 56),
+    B('win', 190, 255, 'Cửa sổ · chế độ nhẹ', 230, 48),
+    B('ipc', 520, 345, 'Điều phối sự kiện cảm biến, giọng nói\nvà lệnh IPC', 390, 52),
+    B('pre', 520, 455, 'LỚP TRUNG GIAN · preload.js\nwindow.physicsBridge', 340, 56, true),
+    G(40, 530, 1040, 840, 'GIAO DIỆN'),
+    B('app', 520, 600, 'app.js\nTrang chủ · chọn bài · hướng dẫn', 320, 56, true),
+    B('l1', 160, 710, 'Game 1\ndisplacement.js', 200, 56, true),
+    B('l2', 400, 710, 'Game 2\nnewton.js', 200, 56, true),
+    B('l3', 640, 710, 'Tập hợp\nsets.js', 200, 56, true),
+    B('l4', 880, 710, 'Nguyên tử\natom.js', 200, 56, true),
+    B('kit', 520, 805, 'Dùng chung: voice.js · voice-lines.js · drag.js · voice-answer.js', 840, 40)
   ],
   edges: [
     ['esp.bottom', 'ser.top', { label: 'USB' }],
     ['mic.bottom', 'stt.top'],
     ['stt.bottom', 'sttm.top', { both: true, label: { text: 'JSON từng dòng', dy: -14 } }],
-    [[520, 350], 'pre.top', { both: true, label: 'IPC' }],
+    ['ser.bottom', 'ipc.right'],
+    ['sttm.bottom', 'ipc.top'],
+    ['win.right', 'ipc.left', { both: true, label: 'IPC' }],
+    ['ipc.bottom', 'pre.top', { both: true, label: 'IPC' }],
     ['pre.bottom', 'app.top', { both: true }],
     ['app.bottom', 'l1.top'], ['app.bottom', 'l2.top'], ['app.bottom', 'l3.top'], ['app.bottom', 'l4.top'],
     ['l1.bottom', 'kit.top-360'], ['l2.bottom', 'kit.top-120'], ['l3.bottom', 'kit.top+120'], ['l4.bottom', 'kit.top+360']
@@ -189,7 +193,7 @@ FIGURES.push({
     file: 'hinh-3-luu-do-game-1.png', w: 900, h: 1665,
     nodes: [
       T('start', MX, 40, 'BẮT ĐẦU'),
-      P('init', MX, 125, 'Khởi tạo bản đồ 7 × 5\nvị trí xuất phát'),
+      P('init', MX, 125, 'Sinh bản đồ hợp lệ 7 × 5\nkhởi tạo ván chơi'),
       IO('roll', MX, 215, 'Gieo xúc xắc: n bước'), C('a1', RX, 215, 'A'),
       D('turn', MX, 315, 'Lượt của Robot?', 220),
       P('bfs', LX, 420, 'Tìm đường ngắn nhất\n(BFS)', 210),
@@ -276,7 +280,7 @@ FIGURES.push({
       P('init', MX, 130, 'Khởi tạo ADC 12 bit\nUART 115200 baud', 280),
       P('wait', MX, 225, 'Chờ chu kỳ 200 ms', 280), C('a1', RX - 40, 225, 'A'),
       IO('read', MX, 320, 'Đọc ADC (0–4095) 16 lần\nlấy giá trị trung bình', 290),
-      P('conv', MX, 420, 'F = ADC / 4095 × 60\nADC 0–4095 ↔ F 0–60 N', 280),
+      P('conv', MX, 420, 'ADC ≤ 20: 0 N; ADC ≥ 4090: 60 N\nỞ giữa: F = (ADC − 20) / (4090 − 20) × 60', 390, 72),
       P('ema', MX, 515, 'F₁ = F₁ + 0,3 × (F − F₁)', 280),
       D('zero', MX, 620, 'F = 0 và F₁ < 3 N?', 290, 84), P('z', RX, 620, 'F₁ = 0', 180),
       D('dead', MX, 745, '|F₁ − F₂| ≥ 3 N?', 250, 84),
@@ -299,10 +303,10 @@ FIGURES.push({
 {
   const MX = 300, RX = 610, SX = 960;
   FIGURES.push({
-    file: 'hinh-6-luu-do-game-2.png', w: 1160, h: 1345,
+    file: 'hinh-6-luu-do-game-2.png', w: 1160, h: 1400,
     nodes: [
       T('start', MX, 40, 'BẮT ĐẦU'),
-      IO('p1', MX, 125, 'Loa: kéo NHẸ cho xe trên\n(dưới 30 N)', 280),
+      IO('p1', MX, 125, 'Loa: kéo NHẸ cho xe trên\n(≤ 30 N)', 280),
       SUB('m1', MX, 225, 'Đo một lần kéo → Fmax', 260),
       D('c1', MX, 330, 'Fmax ≤ 30 N?', 220), IO('w1', RX, 330, 'Loa: Mạnh quá!\nKéo nhẹ thôi', 220),
       P('f1', MX, 425, 'F xe trên = Fmax', 260),
@@ -313,7 +317,7 @@ FIGURES.push({
       IO('run', MX, 905, 'Học sinh bấm Chạy', 250),
       P('acc', MX, 1000, 'a = F : m cho từng xe\nhai xe chạy nhanh dần đều', 270),
       IO('show', MX, 1100, 'Hiện NHANH / CHẬM\nloa đọc kết luận', 260),
-      D('done', MX, 1205, 'Đã làm phần 2?', 220), T('end', MX, 1300, 'KẾT THÚC'),
+      D('done', MX, 1205, 'Vừa xong\nphần 1?', 220), P('restart', MX, 1320, 'Bấm “Làm lại phần 1”', 250),
       IO('weight', RX, 1205, 'Đặt vật nặng lên xe dưới\nm = 2 + 2 = 4 kg', 270),
       SUB('m3', RX, 1100, 'Đo một lần kéo → Fmax', 260),
       P('f3', RX, 905, 'F hai xe = Fmax', 230),
@@ -334,8 +338,10 @@ FIGURES.push({
       ['c1.bottom', 'f1.top', { label: 'Đ' }], ['f1.bottom', 'p2.top'], ['p2.bottom', 'm2.top'], ['m2.bottom', 'c2.top'],
       ['c2.right', 'w2.left', { label: 'S' }], ['w2.top', 'm2.right'],
       ['c2.bottom', 'f2.top', { label: 'Đ' }], ['f2.bottom', 'run.top'], ['run.bottom', 'acc.top'], ['acc.bottom', 'show.top'],
-      ['show.bottom', 'done.top'], ['done.bottom', 'end.top', { label: 'Đ' }],
-      ['done.right', 'weight.left', { label: 'S' }], ['weight.top', 'm3.bottom'], ['m3.top', 'f3.bottom'], ['f3.left', 'run.right'],
+      ['show.bottom', 'done.top'],
+      ['done.right', 'weight.left', { label: 'Đ' }], ['weight.top', 'm3.bottom'], ['m3.top', 'f3.bottom'], ['f3.left', 'run.right'],
+      ['done.bottom', 'restart.top', { label: 'S' }],
+      ['restart.left', 'p1.left', { via: [[50, 1320], [50, 125]] }],
 
       ['s0.bottom', 's1.top'], ['s1.bottom', 's2.top'],
       ['s2.right', 's1.right', { label: 'S', via: [[SX + 150, 225], [SX + 150, 125]] }],
@@ -419,31 +425,35 @@ FIGURES.push({
   });
 }
 
-// Hình 9. Lưu đồ khởi động hệ thống
+// Hình 9. Lưu đồ khởi động và kết nối cảm biến
 {
-  const MX = 240, RX = 520;
+  const MX = 260, RX = 570;
   FIGURES.push({
-    file: 'hinh-9-luu-do-khoi-dong-he-thong.png', w: 680, h: 905,
+    file: 'hinh-9-luu-do-khoi-dong-he-thong.png', w: 760, h: 1090,
     nodes: [
       T('start', MX, 40, 'BẮT ĐẦU'),
       P('os', MX, 125, 'Khởi động Raspberry Pi OS', 270),
       P('login', MX, 210, 'Tự động đăng nhập', 270),
-      P('run', MX, 295, 'Chạy ứng dụng (autostart)', 270),
-      D('isPi', MX, 400, 'Thiết bị là\nRaspberry Pi?', 240),
-      P('lite', RX, 400, 'Bật chế độ\nđồ họa rút gọn', 220),
-      IO('home', MX, 505, 'Hiển thị trang chủ', 270),
-      P('open', MX, 595, 'Mở cổng /dev/ttyUSB0', 270),
-      D('ok', MX, 690, 'Mở thành công?', 230),
-      P('wait', RX, 690, 'Chờ 3 s', 180),
-      IO('recv', MX, 795, 'Nhận dữ liệu lực', 270),
-      T('end', MX, 870, 'KẾT THÚC')
+      P('run', MX, 295, 'Tự chạy ứng dụng Electron', 290),
+      D('isPi', MX, 395, 'Đang chạy trên\nRaspberry Pi?', 240),
+      P('lite', RX, 395, 'Bật chế độ\nđồ họa rút gọn', 220),
+      IO('home', MX, 495, 'Hiện trang chủ và bài học\n(thanh trượt “Thử” vẫn dùng được)', 340, 68),
+      P('open', MX, 610, 'Thử kết nối cảm biến lực\n/dev/ttyUSB0 · 115200 baud', 330, 64),
+      D('ok', MX, 720, 'Kết nối thành công?', 250),
+      P('wait', RX, 720, 'Chờ 3 giây\nrồi thử lại', 210, 58),
+      IO('recv', MX, 825, 'Đọc lực liên tục; nếu mất kết nối\nthử lại sau 3 giây', 330, 64),
+      D('running', MX, 930, 'Ứng dụng\ncòn mở?', 220, 84),
+      T('end', MX, 1035, 'ỨNG DỤNG ĐÓNG')
     ],
     edges: [
       ['start.bottom', 'os.top'], ['os.bottom', 'login.top'], ['login.bottom', 'run.top'], ['run.bottom', 'isPi.top'],
       ['isPi.right', 'lite.left', { label: 'Đ' }], ['isPi.bottom', 'home.top', { label: 'S' }], ['lite.bottom', 'home.right'],
       ['home.bottom', 'open.top'], ['open.bottom', 'ok.top'],
       ['ok.right', 'wait.left', { label: 'S' }], ['wait.top', 'open.right'],
-      ['ok.bottom', 'recv.top', { label: 'Đ' }], ['recv.bottom', 'end.top']
+      ['ok.bottom', 'recv.top', { label: 'Đ' }],
+      ['recv.bottom', 'running.top'],
+      ['running.left', 'recv.left', { label: 'Đ', via: [[50, 930], [50, 825]] }],
+      ['running.bottom', 'end.top', { label: 'S' }]
     ]
   });
 }

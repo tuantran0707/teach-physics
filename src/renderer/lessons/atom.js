@@ -1,10 +1,10 @@
 // Hóa học · Cấu tạo nguyên tử. Học sinh kéo proton (đỏ, +) và neutron (xám) vào hạt nhân ở giữa,
-// electron (xanh, −) ra lớp vỏ. Xây lần lượt Hiđro → Heli → Liti; kéo đúng/sai đều có loa đọc.
+// electron (xanh, −) ra lớp vỏ. Xây lần lượt Hydrogen → Helium → Lithium.
 (() => {
   const ELEMENTS = [
-    { id: 'hidro', symbol: 'H', name: 'Hiđro', proton: 1, neutron: 0, electron: 1 },
-    { id: 'heli', symbol: 'He', name: 'Heli', proton: 2, neutron: 2, electron: 2 },
-    { id: 'liti', symbol: 'Li', name: 'Liti', proton: 3, neutron: 4, electron: 3 }
+    { id: 'hidro', symbol: 'H', name: 'Hydrogen', proton: 1, neutron: 0, electron: 1 },
+    { id: 'heli', symbol: 'He', name: 'Helium', proton: 2, neutron: 2, electron: 2 },
+    { id: 'liti', symbol: 'Li', name: 'Lithium', proton: 3, neutron: 4, electron: 3 }
   ];
   const PARTICLES = {
     proton: { name: 'Proton', sign: '+', where: 'nucleus' },
@@ -20,6 +20,7 @@
     window.ui.lessonShell('Cấu tạo nguyên tử', 'Hóa học · Xây nguyên tử từ proton, neutron, electron', `
       <div class="atom-layout">
         <section class="atom-stage-wrap">
+          <span class="atom-model-label">Sơ đồ lớp electron · Không theo tỉ lệ</span>
           <div class="atom-stage" id="atom-stage">
             <div class="atom-shell shell-2" data-shell="1"><div class="shell-spin" data-spin="1"></div></div>
             <div class="atom-shell shell-1" data-shell="0"><div class="shell-spin" data-spin="0"></div></div>
@@ -28,11 +29,11 @@
           </div>
         </section>
         <aside class="atom-panel">
-          <div class="atom-tabs">${ELEMENTS.map((element, index) => `<button class="atom-tab" data-element="${index}">${index + 1} · ${element.name}</button>`).join('')}</div>
+          <div class="atom-tabs" role="group" aria-label="Chọn nguyên tố">${ELEMENTS.map((element, index) => `<button class="atom-tab" data-element="${index}" aria-pressed="false">${element.name}</button>`).join('')}</div>
           <div class="atom-target">
-            <div class="atom-symbol" id="atom-symbol">H</div>
-            <div><small>XÂY NGUYÊN TỬ</small><strong id="atom-name">Hiđro</strong></div>
-            <button class="icon-btn" id="atom-repeat" aria-label="Nghe lại">🔊</button>
+            <div class="atom-symbol" aria-hidden="true"><sup id="atom-number"></sup><span id="atom-symbol"></span></div>
+            <div><small>NGUYÊN TỐ</small><strong id="atom-name"></strong></div>
+            <button class="icon-btn" id="atom-repeat" aria-label="Nghe lại">${window.ui.icon('volume')}</button>
           </div>
           <div class="atom-needs" id="atom-needs"></div>
           <div class="atom-sources">
@@ -42,7 +43,7 @@
                 <small>${particle.name}</small>
               </div>`).join('')}
           </div>
-          <p class="atom-hint">👆 Chạm để nghe tên · Kéo vào nguyên tử</p>
+          <p class="atom-hint">Chạm để nghe · Kéo để xếp hạt</p>
           <div class="atom-actions"><button class="secondary" id="atom-reset">↺ Làm lại</button><button class="primary" id="atom-next" hidden>Nguyên tử tiếp ▶</button></div>
         </aside>
       </div>`);
@@ -73,9 +74,10 @@
       state.done = false;
       clearParticles();
       const target = element();
+      root.querySelector('#atom-number').textContent = target.proton;
       root.querySelector('#atom-symbol').textContent = target.symbol;
       root.querySelector('#atom-name').textContent = target.name;
-      root.querySelectorAll('.atom-tab').forEach((tab) => tab.classList.toggle('active', Number(tab.dataset.element) === index));
+      root.querySelectorAll('.atom-tab').forEach((tab) => tab.setAttribute('aria-pressed', String(Number(tab.dataset.element) === index)));
       stage.classList.toggle('two-shells', target.electron > SHELL_CAPACITY[0]);
       stage.classList.remove('complete');
       root.querySelector('#atom-next').hidden = true;

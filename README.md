@@ -1,13 +1,13 @@
 # Phòng thí nghiệm Vật lý tương tác
 
-Ứng dụng Electron dành cho Raspberry Pi 3B+/4 và màn hình cảm ứng 7 inch (khuyến nghị độ phân giải 1024×600). Bản MVP gồm:
+Ứng dụng Electron dành cho Raspberry Pi 3B+/4 và màn hình cảm ứng 7 inch (khuyến nghị độ phân giải 1024×600). Hệ thống có bốn bài học:
 
-- Bài 1: trò chơi **Khu vườn trên mây**. Sóc Nâu đấu với Robot hoặc học sinh thứ hai; bản đồ sinh ngẫu nhiên có kiểm tra đường đi, gồm bốn loại quả, mỗi loại xuất hiện ba lần và người chơi cần trả lời câu hỏi Vật lý để thu hoạch đủ ba loại. Sóc di chuyển từng bước có chú thích hướng; khi tới đích, trò chơi phát lại toàn bộ hành trình và so sánh quãng đường với vectơ độ dịch chuyển từ Hang Sóc tới Hội chợ.
-- Bài 2: mô phỏng vật có `P = 50 N`, `N = 50 N`, lực ma sát `30 N`; hỗ trợ ẩn/hiện số liệu và nhận lực đo từ cảm biến trong dải `0-60 N`.
-- Bài 3: bảng đồng hồ xe, tốc độ tức thời, xi nhan, thời gian, đồ thị và bảng vận tốc–thời gian.
-- Bài 4: vị trí mô-đun trống để bổ sung giáo án sau.
+- **Vật lý · Khu vườn trên mây:** trò chơi trên bản đồ 7 × 5; trả lời câu hỏi để hái hai loại quả, sau đó xem quãng đường, độ dịch chuyển và vận tốc.
+- **Vật lý · Lực và gia tốc:** minh họa định luật II Newton `a = F / m` bằng cảm biến lực FSR402 hoặc thanh trượt mô phỏng.
+- **Toán · Tập hợp:** kéo thả 12 hình vào bốn tập hợp.
+- **Hóa · Cấu tạo nguyên tử:** xây mô hình Hiđro, Heli và Liti bằng proton, neutron, electron.
 
-Ứng dụng tự chạy mô phỏng khi chưa cắm cảm biến.
+Giao diện có hướng dẫn và giọng đọc tiếng Việt. Game 1 có thể nhận câu trả lời bằng micro với Vosk chạy ngoại tuyến. Khi chưa kết nối cảm biến lực, Game 2 vẫn dùng được với thanh trượt mô phỏng.
 
 ## Chạy thử trên máy tính
 
@@ -26,7 +26,7 @@ npm run dev
 
 ## Cài trên Raspberry Pi 3B+ hoặc 4
 
-Pi 3B+ với Raspberry Pi OS 64-bit là cấu hình khuyến nghị. Với Raspberry Pi OS 32-bit (`armv7l`), dự án dùng Electron 39.8.10 để tương thích với gói Node.js 20 của Raspbian và dùng được bản Electron Linux ARM 32-bit. Electron 39 đã cũ và không còn được cập nhật bảo mật; đây chỉ là phương án tương thích tạm thời, không phù hợp để phơi ứng dụng ra Internet. Pi 3B+ chỉ có 1 GB RAM; nên đóng các ứng dụng khác trong lúc cài và chạy thử với màn hình thực tế.
+Cấu hình được ghi nhận trong tài liệu hệ thống là Raspberry Pi 3 Model B Rev 1.2, Raspberry Pi OS 13 32-bit (`armv7l`). Hướng dẫn cũng áp dụng cho Pi 3B+ hoặc Pi 4. Với hệ điều hành 32-bit, dự án dùng Electron 39.8.10 để tương thích với gói Node.js 20 và bản Electron Linux ARM 32-bit. Electron 39 đã cũ, không còn được cập nhật bảo mật; đây là phương án tương thích cho thiết bị thử nghiệm, không phù hợp để phơi ứng dụng ra Internet. Pi 3 có 1 GB RAM; nên đóng ứng dụng khác trong lúc cài và kiểm tra trên màn hình thực tế.
 
 ### 1. Kiểm tra Raspberry Pi qua SSH
 
@@ -93,27 +93,24 @@ Sửa đường dẫn `/home/pi/teach-physics` trong các dòng `Exec` và `Path
 
 ## Kết nối phần cứng
 
-Giải pháp ổn định nhất là để Arduino/ESP32 đọc HX711 (load cell) và cảm biến Hall/encoder, rồi gửi dữ liệu tới Raspberry Pi qua USB. Nhấn nút **Chế độ mô phỏng** trên màn hình chính để chọn cổng.
-
-Thiết bị gửi UTF-8, tốc độ `115200 baud`, mỗi dòng là một JSON hoàn chỉnh:
+Phần cứng đang được ứng dụng sử dụng là cảm biến lực FSR402 nối ESP32; ESP32 gửi dữ liệu tới Raspberry Pi qua USB ở `115200 baud`, mỗi 200 ms. Firmware gửi:
 
 ```text
-{"type":"force","value":72.4}
-{"type":"speed","value":8.6}
+value:30.00N
 ```
 
-- `force.value`: lực tác dụng, đơn vị N.
-- `speed.value`: vận tốc tức thời, đơn vị km/h.
+- ADC được quy đổi theo thang 0–60 N trong firmware. Chi tiết đấu nối, giới hạn và giao thức xem tại [docs/CAM-BIEN.md](docs/CAM-BIEN.md).
+- Ứng dụng vẫn chạy khi chưa có cảm biến; trong Game 2 dùng thanh trượt **Thử** để mô phỏng lực.
 
-Xem chi tiết hiệu chuẩn và công thức trong [docs/CAM-BIEN.md](docs/CAM-BIEN.md).
+## Kiến trúc hệ thống
 
-## Kiến trúc để nâng cấp
+- `src/main.js`: tiến trình chính, tạo cửa sổ, kết nối cảm biến và chạy dịch vụ nhận dạng giọng nói.
+- `src/preload.js`: cầu nối IPC giới hạn giữa tiến trình chính và giao diện.
+- `src/renderer/lessons/`: bốn mô-đun bài học độc lập.
+- `speech/stt_server.py`: nhận dạng tiếng Việt bằng mô hình Vosk có sẵn; xử lý trên thiết bị, không cần Internet khi học.
+- `src/renderer/assets/voice/`: các tệp giọng đọc tạo sẵn; việc tạo/cập nhật tệp cần Internet.
 
-- `src/main.js`: cửa sổ Electron và USB serial.
-- `src/preload.js`: cầu nối IPC an toàn, không bật Node.js trong giao diện.
-- `src/renderer/lessons/`: mỗi bài là một mô-đun độc lập.
-- Nhận diện giọng nói sau này có thể phát sự kiện trả lời `true/false` vào bài 1.
-- Âm thanh có thể thêm bằng Web Audio hoặc file âm thanh cục bộ, không cần đổi giao thức cảm biến.
+Sơ đồ, lưu đồ và hướng dẫn vận hành nằm trong [docs/TAI-LIEU-HE-THONG.md](docs/TAI-LIEU-HE-THONG.md). Phiếu kê khai công nghệ số và AI của đúng dự án này nằm trong [docs/phuluc7.md](docs/phuluc7.md).
 
 ## Tài sản nhân vật
 
